@@ -22,3 +22,7 @@ Sound (WebAudio, generated in code), battle polish, review and rematch after fai
 - **Stage 2:** The Lottery (Shirley Jackson), four areas that follow the story: the square, the black box, the village road, then the draw and a final question.
 
 Use the Stages button to switch. `build_questions.py` also holds hand-written plot and analysis questions for The Lottery.
+
+## Story duels
+
+Stage 2 has a hub, The Story Row, reached from the east side of the square. Each of the eleven other Jackson stories has a door and a duel arena. Duels use health and stamina: Quick Strike (free, multiple choice), Power Strike (2 SP, short answer, staggers the enemy), Guard (1 SP) and Rest. Enemies telegraph a heavy attack every third turn. Questions come from `jackson_questions.py` plus the quote and theme banks. Beat all eleven for the Jackson Scholar title.

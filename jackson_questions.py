@@ -1,0 +1,136 @@
+# Hand-written story questions for the eleven other Shirley Jackson stories. Facts follow the ars-verbi study guide.
+# Imported by build_questions.py. Each entry: key -> (list of (question, answer, [3 wrong]), list of (question, model answer, [keyword stems])).
+JACKSON = {
+ 'Daemon Lover': ([
+  ('Who is the protagonist waiting to marry?', 'Jamie Harris', ['Jim Spencer', 'Arthur Roberts', 'Robert Shax']),
+  ('How old is the protagonist?', 'Thirty-four', ['Twenty-four', 'Forty-one', 'Twenty-nine']),
+  ('Which two dresses is she torn between?', 'A blue silk dress and a print dress', ['A white gown and a grey suit', 'A red coat and a green skirt', 'A black dress and a veil']),
+  ('What does she find behind the second door on the top floor?', 'An empty attic where a rat watches her', ['Jamie asleep in a chair', 'A trunk full of letters', 'A crowd of wedding guests']),
+  ('What does she do in the weeks afterwards?', 'She returns to knock on the door, but no one ever answers', ['She marries someone else', 'She moves in with her sister', 'Jamie finally appears']),
+  ('What does the lack of food in her apartment suggest?', 'A life that is empty and hollow', ['That she is a poor cook', 'That Jamie will pay for everything', 'That she is on a diet']),
+  ('Where does the title come from?', 'An old Scottish ballad about a lover who lures a woman away', ['A Greek myth', 'A nursery rhyme', 'A Shakespeare play']),
+ ], [
+  ('How does Jackson make the reader doubt the protagonist?', 'She cannot picture Jamie’s face, nobody official confirms he exists, and the few witnesses are as unreliable as she is.', ['face', 'nobody', 'unrel', 'doubt', 'confir', 'imagin']),
+  ('What does the door that never opens symbolise?', 'Exclusion and the gap between hope and reality; she is shut out of the life she wanted.', ['exclu', 'hope', 'reali', 'lone', 'isola', 'reject']),
+ ]),
+ 'Like Mother Used to Make': ([
+  ('What does David bake that he worries is too sour?', 'A cherry pie', ['An apple tart', 'Gingerbread', 'A lemon cake']),
+  ('Who is Marcia in relation to David?', 'His neighbour across the hall', ['His sister', 'His landlady', 'His colleague']),
+  ('What does Marcia let Mr Harris believe?', 'That the apartment and the pie are hers', ['That David is her brother', 'That she hired a cook', 'That the dinner is a surprise party']),
+  ('How does David’s movement get described?', 'Small and quick', ['Slow and heavy', 'Loud and careless', 'Wild and sudden']),
+  ('Where does the story end?', 'In Marcia’s cluttered apartment, where David begins to clean', ['In David’s kitchen, laughing', 'At Mr Harris’s office', 'On the stairs, locked out']),
+  ('What drives the second half of the story?', 'Dramatic irony: the reader knows what Mr Harris does not', ['A sudden storm', 'A letter from Marcia', 'A police visit']),
+  ('Why is the title ironic?', 'The home comforts are made by a man and claimed by a woman who did not make them', ['David’s mother taught him to cook', 'Marcia bakes everything herself', 'Nothing is homemade']),
+ ], [
+  ('How does Jackson show that David’s home is part of his identity?', 'He painted and furnished it himself and keeps it neat and controlled, so losing it is a psychological as well as a physical displacement.', ['ident', 'neat', 'contr', 'exten', 'pride', 'displa']),
+  ('Why is David complicit in losing his home?', 'He is passive and never tells Mr Harris the truth, so Marcia’s claim goes unchallenged.', ['passi', 'never', 'asser', 'tell', 'truth', 'silen']),
+ ]),
+ 'The Villager': ([
+  ('What job does Miss Hilda Clarence now have?', 'Stenographer', ['Dancer', 'Teacher', 'Shop assistant']),
+  ('What did she come to Greenwich Village hoping to become?', 'A dancer', ['A writer', 'An actress', 'An artist']),
+  ('Why does she visit the apartment?', 'To look at furniture for sale', ['To collect rent', 'To audition', 'To visit a friend']),
+  ('What does she carry only ‘for effect’?', 'A novel she has read only to page fifty', ['A dance diploma', 'A letter of introduction', 'A sketchbook']),
+  ('Why are the Robertses selling their furniture?', 'Artie has a chance to go to Paris', ['They are moving to the country', 'They are bankrupt', 'They are getting divorced']),
+  ('What does the other buyer, Harris, assume about her?', 'That she is the owner', ['That she is a thief', 'That she is an artist’s model', 'That she works for the agent']),
+  ('What is the final line of the story?', 'Her shoulders ached', ['She closed the door behind her', 'Nobody answered', 'She never danced again']),
+ ], [
+  ('What does the dance pose symbolise?', 'Her abandoned ambition; the strain it causes shows how hollow the attempt is.', ['ambit', 'aband', 'dream', 'unful', 'past', 'hollo']),
+  ('Why does the story have no climax or lasting change?', 'The pretence gives only brief relief, and she returns to her own life unchanged.', ['chang', 'prete', 'relie', 'nothi', 'same', 'brief']),
+ ]),
+ 'The Witch': ([
+  ('How old is Johnny?', 'Four', ['Six', 'Eight', 'Two']),
+  ('Where does the story take place?', 'On a nearly empty train', ['In a waiting room', 'On a bus', 'At a playground']),
+  ('What does Johnny say he told the witch he saw?', 'To go away', ['To come closer', 'To sit down', 'To be quiet']),
+  ('What silly name does Johnny give the stranger?', 'Mr. Jesus', ['Mr. Smith', 'Old Bear', 'Witch Man']),
+  ('What does the old man claim to have done to his sister?', 'Killed her and cut her into pieces', ['Taught her to swim', 'Sent her far away', 'Lost her on a train']),
+  ('How does the mother react to the story?', 'She is horrified and orders him away', ['She laughs along', 'She ignores him', 'She asks him to continue']),
+  ('What does Johnny conclude at the end?', 'Probably the man was a witch', ['The man was a policeman', 'The story was true', 'His mother was angry']),
+ ], [
+  ('Why does Johnny enjoy the gruesome story while his mother is horrified?', 'Children are less bound by social convention; the mother reacts as respectable adults must, while the boy simply enjoys the story.', ['conve', 'child', 'socia', 'norm', 'respec', 'imagi']),
+  ('What does Johnny’s final explanation do to the real violence?', 'It turns it into a fairy tale, making the threat harmless in his mind.', ['fairy', 'tale', 'witch', 'fanta', 'turns', 'harml']),
+ ]),
+ 'The Renegade': ([
+  ('What is the family dog’s name?', 'Lady', ['Rex', 'Duchess', 'Bella']),
+  ('What has the dog been doing?', 'Killing a neighbour’s chickens', ['Digging up gardens', 'Biting the postman', 'Running away at night']),
+  ('Who are Mrs Walpole’s children?', 'The twins Jack and Judy', ['Johnny and Boyd', 'Laurie and Charles', 'Carol and James']),
+  ('What does Mr White suggest?', 'Tying a dead chicken around the dog’s neck', ['Giving the dog away', 'Locking the dog in the cellar', 'Calling the police']),
+  ('What do the twins describe at the end?', 'A spiked collar that would hurt the dog if she chased chickens', ['A new kennel', 'A trip to the vet', 'A dog show']),
+  ('What does the ambiguous title ‘The Renegade’ suggest?', 'A rebel against convention, which could be the dog or Mrs Walpole', ['A soldier who deserts', 'A stranger in town', 'A religious convert']),
+  ('What did Jackson draw on for this story?', 'Her own struggle to fit into a small Vermont town', ['A childhood holiday', 'A newspaper report', 'A war memory']),
+ ], [
+  ('How do the neighbours treat the idea of violence?', 'They plan cruelty casually and with amusement, which normalises it.', ['casua', 'amuse', 'pleas', 'calm', 'norma', 'enjoy']),
+  ('How does the ending transfer the punishment from the dog to Mrs Walpole?', 'She imagines hands pulling her down and sharp points at her own throat, revealing her fear of the community’s judgement.', ['woman', 'dog', 'throat', 'fear', 'judge', 'commu']),
+ ]),
+ 'Charles': ([
+  ('Who narrates the story?', 'Laurie’s mother', ['Laurie', 'Laurie’s teacher', 'Laurie’s father']),
+  ('What does Laurie call his father after starting kindergarten?', 'Y’old dust mop', ['Daddy-o', 'Mr Big', 'Old man']),
+  ('Who is Charles?', 'A boy Laurie invents', ['A new neighbour', 'The teacher’s son', 'Laurie’s cousin']),
+  ('What does the mother hope to do at the parent-teacher meeting?', 'Meet Charles’s mother', ['Complain about the teacher', 'Pick up a report card', 'Meet the principal']),
+  ('What does the teacher reveal?', 'There is no Charles in the class', ['Charles has been expelled', 'Charles has moved away', 'Charles is her nephew']),
+  ('Why does Laurie invent Charles?', 'To confess his own bad behaviour without being punished', ['To scare his parents', 'To make his teacher laugh', 'To get a toy']),
+  ('What kind of irony does the story use?', 'Dramatic irony: the reader guesses the truth before the narrator', ['Irony of fate', 'No irony', 'Verbal irony only']),
+ ], [
+  ('What clues suggest that Charles is really Laurie?', 'His new rudeness at home, his stomping, and his pause before naming Charles all match the behaviour described.', ['rude', 'stomp', 'pause', 'behav', 'same', 'match']),
+  ('What does the story suggest about how parents see their children?', 'Parents see what they want to see and misread, and even help create, their children’s behaviour.', ['want', 'misre', 'blind', 'accep', 'belie', 'creat']),
+ ]),
+ 'After You, My Dear Alphonse': ([
+  ('What is Mrs Wilson baking when the boys arrive?', 'Gingerbread', ['Cherry pie', 'Bread', 'Cookies']),
+  ('What is Boyd carrying for the boys’ game?', 'Wood', ['Bricks', 'A ball', 'A wagon']),
+  ('What does Mrs Wilson assume about Boyd’s father?', 'That he is a labourer', ['That he is a doctor', 'That he is a teacher', 'That he is unemployed']),
+  ('What is Boyd’s father actually?', 'A foreman', ['A janitor', 'A lawyer', 'A soldier']),
+  ('What does Mrs Wilson offer Boyd?', 'Johnny’s old clothes', ['A bicycle', 'A coat of her own', 'Money']),
+  ('What does she do when he politely declines?', 'Withdraws the gingerbread', ['Sends him home at once', 'Calls his mother', 'Laughs it off']),
+  ('Where does the title come from?', 'A comic strip about two over-polite Frenchmen', ['A hymn', 'A nursery rhyme', 'A play']),
+ ], [
+  ('How does Mrs Wilson show prejudice while thinking she is being generous?', 'Each offer rests on a racist assumption about Boyd’s family, and she takes offence when he declines her charity.', ['assum', 'chari', 'racis', 'gener', 'poor', 'pity']),
+  ('What do the boys suggest about prejudice?', 'They see nothing to fuss about, suggesting prejudice is taught rather than born.', ['taugh', 'learn', 'born', 'innoc', 'child']),
+ ]),
+ 'Flower Garden': ([
+  ('Whose house does Mrs Winning live in?', 'Her mother-in-law’s old Winning house', ['A new house in the suburbs', 'The cottage down the road', 'Her mother’s farm']),
+  ('What does Mrs MacLane do to the cottage and garden?', 'Turns them into exactly what Mrs Winning had imagined', ['Lets them fall apart', 'Sells them quickly', 'Hands them to the town']),
+  ('Who is Billy Jones?', 'A boy of mixed race', ['Mrs Winning’s son', 'The town doctor’s son', 'Davey’s cousin']),
+  ('What turns the town against Mrs MacLane?', 'She makes Davey apologise to Billy and hires Mr Jones to work her garden', ['She refuses to join the church', 'She paints the cottage red', 'She quarrels over money']),
+  ('What happens to the garden as the town’s hostility grows?', 'It begins to fail', ['It wins a prize', 'It grows wild and lovely', 'It is sold']),
+  ('What does the cottage symbolise for Mrs Winning?', 'The life she gave up', ['A place to hide', 'Her family’s wealth', 'The town’s history']),
+  ('What wins at the end of the story?', 'Conformity and tradition over friendship', ['Friendship over tradition', 'The garden club', 'Mrs MacLane’s plans']),
+ ], [
+  ('How does the town pressure Mrs Winning?', 'Neighbours tell her to speak to Mrs MacLane and hint they will stop coming to her first, so fear of exclusion makes her go along.', ['speak', 'press', 'fear', 'stop', 'tell', 'exclu']),
+  ('Why is Mrs Winning a disturbing protagonist?', 'Her own constrained, loveless life turns her envy of Mrs MacLane’s freedom and warmth into cruelty.', ['envy', 'cruel', 'lovel', 'const', 'freed']),
+ ]),
+ 'Elizabeth': ([
+  ('Where does Elizabeth Style work?', 'A struggling literary agency', ['A department store', 'A newspaper', 'A school']),
+  ('Who is Robert Shax?', 'Her business partner and lover', ['Her brother', 'Her landlord', 'Her uncle']),
+  ('Who has Robert hired without telling her?', 'Daphne Hill', ['Tommy', 'Anne', 'Marcia']),
+  ('Whose signed photograph hangs on the office wall?', 'Jim Harris, the writer who left the agency', ['Robert Shax', 'Tommy the clerk', 'A famous playwright']),
+  ('What does she do that evening?', 'Waits in her apartment for Jim Harris to come for a drink', ['Goes to the theatre alone', 'Quits her job', 'Takes the train home']),
+  ('What might her name allude to?', 'A woman accused of witchcraft in seventeenth-century England', ['A famous queen', 'A saint', 'A poet']),
+  ('What dream opens the story?', 'A warm, beautiful place', ['A flood', 'A wedding', 'A fire']),
+ ], [
+  ('What is Daphne’s role in the story?', 'She is a foil: young, attractive and untroubled, she reminds Elizabeth of everything she has lost.', ['foil', 'young', 'lost', 'remin', 'attra', 'insec']),
+  ('How does Elizabeth cling to fantasy instead of changing her life?', 'She imagines Jim Harris and a new apartment and a new life rather than facing her unhappiness.', ['harri', 'imagi', 'fanta', 'hope', 'chang', 'dream']),
+ ]),
+ 'The Tooth': ([
+  ('Where is Clara Spencer travelling?', 'By overnight bus to New York to see a dentist', ['By train to Boston', 'By car to her sister', 'By plane to Chicago']),
+  ('What does the man she meets say his name is?', 'Jim', ['James', 'Jamie', 'John']),
+  ('What does Jim describe?', 'A faraway place with white sand', ['A busy city', 'A frozen lake', 'A mountain village']),
+  ('What happens in the washroom?', 'She cannot pick out her own reflection', ['She meets Jim again', 'She faints', 'She finds her husband']),
+  ('What does Clara lose?', 'A barrette and a pin bearing the letter C', ['Her ticket', 'Her wedding ring', 'Her suitcase']),
+  ('How does her tooth feel under the anaesthetic?', 'The only part of her to have any identity', ['Painless and distant', 'Like a stone', 'Like a pearl']),
+  ('How does the story end?', 'She runs barefoot with Jim through imagined hot sand', ['She returns home to her husband', 'She is arrested', 'She wakes on the bus']),
+ ], [
+  ('What does the loss of her name items symbolise?', 'The loss of her identity as her sense of self fades.', ['ident', 'self', 'lose', 'name']),
+  ('Is the ending liberation or madness? Why is it left open?', 'It could be escape from social expectations or a breakdown; Jackson leaves it ambiguous.', ['liber', 'mad', 'open', 'escap', 'ambig', 'eithe']),
+ ]),
+ 'Of Course': ([
+  ('What does Mrs Tylor decide about the new neighbours from their furniture?', 'That they are nice people, obviously', ['That they are rude', 'That they are rich', 'That they are strangers']),
+  ('Who is Carol?', 'Mrs Tylor’s daughter', ['Mrs Harris’s niece', 'The neighbours’ maid', 'Mrs Tylor’s sister']),
+  ('What is the name of Mrs Harris’s son?', 'James', ['Jack', 'Johnny', 'Jim']),
+  ('Why does Mr Harris ban movies?', 'He believes they harm the mind', ['They are too expensive', 'The theatre is too far', 'James is too young']),
+  ('What does Mrs Tylor keep saying?', 'Of course', ['Certainly not', 'How lovely', 'I see']),
+  ('What is notable about Mr Harris?', 'He never appears, yet controls his family completely', ['He speaks at length', 'He visits Mrs Tylor', 'He leaves town']),
+  ('What does Mrs Tylor do at the end?', 'Takes Carol to the movies', ['Visits the Harrises', 'Moves house', 'Bans the movies']),
+ ], [
+  ('Why is the title ironic?', 'Mrs Tylor’s repeated ‘Of course’ is politeness, not agreement, and her trip to the movies is her only resistance.', ['polit', 'agree', 'resis', 'confo']),
+  ('How does Jackson use Mr Harris, who never appears?', 'His absence shows how completely he controls the family; his rigid views reach Mrs Tylor through his wife.', ['contr', 'absen', 'never', 'rigid', 'famil', 'power']),
+ ]),
+}

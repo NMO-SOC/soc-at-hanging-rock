@@ -20,7 +20,7 @@ for (const [id, m] of Object.entries(MAPS)) {
 }
 const seen = new Set(), reach = {}, q = [['grounds', 10, 11], ['sq1', 10, 11]];
 while (q.length) {
-  const [id, x, y] = q.pop(), k = id + x + ',' + y;
+  const [id, x, y] = q.pop(), k = id + '|' + x + ',' + y;
   if (seen.has(k)) continue;
   seen.add(k);
   if (!walk(MAPS[id], x, y)) continue;
@@ -36,5 +36,6 @@ for (const [id, m] of Object.entries(MAPS)) {
 }
 if (!reach.summit) fail('summit not reachable');
 if (!reach.sq2) fail('stage 2 draw square not reachable');
+for (const id of Object.keys(MAPS)) if (!reach[id]) fail(id + ' not reachable from either stage start');
 console.log(bad ? bad + ' problems' : 'maps ok');
 process.exit(bad ? 1 : 0);
