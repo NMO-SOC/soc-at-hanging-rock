@@ -61,7 +61,7 @@ function draw(now) {
  person(p, p.dir);
  if (m.ending) { px(m.ending.x * T + 4, m.ending.y * T + 4, 8, 8, 'rgba(255,240,180,' + (0.5 + 0.4 * Math.sin(now / 300)) + ')'); }
  if (flash > 0) { px(0, 0, W * T, H * T, 'rgba(0,0,0,' + flash + ')'); flash -= 0.08; }
- hud.textContent = m.name + '   ♥ ' + maxHearts() + '   XP ' + save.xp;
+ hud.textContent = m.name + '   ♥ ' + maxHearts() + '   XP ' + save.xp + (cheat ? '   [CHEAT ON]' : '');
  requestAnimationFrame(draw);
 }
 const objAt = (x, y) => {
@@ -112,7 +112,9 @@ const hpOf = n => n.hp || (n.boss ? 5 : 3);
 const pick = n => shuffle(QUESTIONS.filter(q => !n.cats || n.cats.includes(q.cat))).slice(0, hpOf(n));
 const norm = s => s.toLowerCase().replace(/[^a-z ]/g, '');
 const mark = (q, ans) => { const a = norm(ans); if (q.exact) return q.kw.some(w => a.split(' ').includes(w)); return q.kw.filter(w => a.includes(w)).length >= Math.min(2, q.kw.length); };
+let cheat = false, typed = '';
 function battle(n) {
+ if (cheat) return win(n);
  mode = 'battle'; let hp = hpOf(n), me = maxHearts(); const qs = pick(n), name = n.name || n.id;
  const hearts = () => '<b>' + name + '</b> ' + '♥'.repeat(hp) + ' &nbsp;|&nbsp; You ' + '♥'.repeat(me);
  const result = ok => { if (ok) { hp--; save.xp += 10; } else me--; ask(); };
@@ -151,6 +153,7 @@ function ending() {
 }
 addEventListener('keydown', e => {
  if (e.target.tagName == 'INPUT') return;
+ if (mode == 'walk' && e.key.length == 1) { typed = (typed + e.key.toLowerCase()).slice(-8); if (typed == 'xyzzyxyz') { cheat = !cheat; typed = ''; } }
  const m = {ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right'}[e.key];
  if (m) { e.preventDefault(); move(m); } else if (e.key == ' ' || (e.key == 'Enter' && mode == 'walk')) { if (mode == 'walk') { e.preventDefault(); act(); } }
 });
