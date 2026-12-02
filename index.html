@@ -16,7 +16,16 @@ canvas.shake{animation:shake .3s}canvas.hit{filter:brightness(1.7)}
 #journal{position:absolute;inset:3%;overflow:auto;background:#f4e9c8;color:#2a1f14;border:4px solid #2a1f14;outline:3px solid #f4e9c8;padding:12px 16px;display:none;font-size:14px}
 #journal h2{font-size:15px;margin:14px 0 4px;border-bottom:2px solid #2a1f14}#journal li{margin:3px 0}
 #journal button{font:inherit;padding:6px 12px;background:#2a1f14;color:#f4e9c8;border:0;cursor:pointer}
-#hud{position:absolute;top:8px;left:10px;font-size:14px;text-shadow:1px 1px #000}
+#hud{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#box{background:linear-gradient(#fbf3dc,#f0e4c0);border-radius:2px;box-shadow:inset 0 0 0 3px #f4e9c8,inset 0 0 0 5px #2a1f14,0 4px 0 rgba(0,0,0,.35);border:4px solid #2a1f14;outline:2px solid #f4e9c8;padding:12px 18px;font-weight:bold;letter-spacing:.2px}
+#box b{color:#7a2a1a}
+#box button{border-radius:2px;border-width:2px;box-shadow:0 2px 0 rgba(42,31,20,.4);font-weight:bold}
+#box button.o:focus::before,#box button[data-i]:focus::before,#box button[data-s]:focus::before,#box button#ct:focus::before,#box button[data-k]:focus::before{content:"\25B6  "}
+#nx::after{content:" \25BC";animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.battle #box{max-height:46%;bottom:2%}
+#wrap{filter:drop-shadow(0 6px 0 rgba(0,0,0,.35))}
+canvas{border-radius:2px;box-shadow:0 0 0 2px #2a1f14}
 #bar{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
 #bar button,#pad button{font:inherit;background:#f4e9c8;border:2px solid #2a1f14;border-radius:6px;padding:6px 12px;color:#2a1f14;cursor:pointer}
 #pad{display:grid;grid-template-columns:repeat(3,54px);gap:4px;margin:10px 0}

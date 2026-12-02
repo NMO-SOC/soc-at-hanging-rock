@@ -27,7 +27,7 @@ const unlocked = {gate: () => has('Mrs Appleyard'), boys: () => BOYS.every(has)}
 const MAPS_CHESTS = {}; Object.values(MAPS).forEach(m => (m.chests || []).forEach(c => MAPS_CHESTS[c.id] = c));
 const maxHearts = () => BASE[save.diff] + save.opened.filter(id => MAPS_CHESTS[id] && MAPS_CHESTS[id].type == 'heart').length;
 let cur = save.cur, mode = 'walk', flash = 0, cheat = false, typed = '';
-const p = {x: 10, y: 11, dir: 'up'};
+const p = {x: 10, y: 11, dir: 'up', ox: 0, oy: 0, step: 0};
 if (cur != 'grounds') { p.x = save.x ?? 10; p.y = save.y ?? 12; }
 const M = () => MAPS[cur];
 
@@ -52,58 +52,182 @@ function audioStart() {
 // ---- drawing ----
 const shuffle = a => a.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
 const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const nb = (x, y) => (M().rows[y] || '')[x] || ' ';
+const hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
+let banner = {text: '', t: 999}, bannerFor = '', B = null;
+
 function tile(ch, x, y, now) {
- const X = x * T, Y = y * T, s = (x * 7 + y * 13) % 5;
- px(X, Y, T, T, '#5aa34a');
- if (s == 0) px(X + 3, Y + 4, 2, 2, '#4b8f3d'); if (s == 2) px(X + 10, Y + 9, 2, 2, '#4b8f3d');
- if (ch == 'P') { px(X, Y, T, T, '#d8b878'); px(X + 4, Y + 5, 2, 2, '#c4a266'); px(X + 11, Y + 11, 2, 2, '#c4a266'); }
- if (ch == 'T') { px(X, Y, T, T, '#2f6b2a'); px(X + 2, Y + 2, 12, 9, '#3f8a38'); px(X + 6, Y + 11, 4, 5, '#6b4a2a'); }
- if (ch == 'R') { px(X, Y, T, T, '#8a8a92'); px(X + 1, Y + 2, 14, 10, '#a8a8b0'); px(X + 4, Y + 5, 3, 2, '#7a7a82'); }
- if (ch == 'B') { px(X, Y, T, T, '#b86a50'); px(X, Y + 12, T, 4, '#8a4a38'); px(X + 3, Y + 3, 4, 5, '#f4e9c8'); px(X + 10, Y + 3, 4, 5, '#f4e9c8'); }
- if (ch == 'D') { px(X, Y, T, T, '#b86a50'); px(X + 2, Y + 2, 12, 14, '#5a3a24'); px(X + 11, Y + 9, 2, 2, '#e8c46a'); }
- if (ch == 'F') { px(X + 6, Y + 6, 4, 4, '#e86a8a'); px(X + 7, Y + 7, 2, 2, '#ffd84a'); }
- if (ch == 'W') { px(X, Y, T, T, '#3a7fc4'); const o = Math.floor(now / 400 + x) % 2 * 4; px(X + 2 + o, Y + 5, 5, 1, '#8ec4f0'); px(X + 8 - o, Y + 11, 5, 1, '#8ec4f0'); }
- if (ch == 'b') { px(X, Y, T, T, '#3a7fc4'); px(X + 2, Y, 12, T, '#9a6a3a'); for (let i = 0; i < T; i += 4) px(X + 2, Y + i, 12, 1, '#6b4a2a'); }
- if (ch == 'S') { px(X, Y, T, T, '#b8b0a0'); if (M().stage == 2) { px(X, Y, T, T, '#cfc6b0'); px(X + 1, Y + 1, 6, 6, '#c2b9a2'); px(X + 9, Y + 9, 6, 6, '#c2b9a2'); } px(X + 2, Y + 3, 5, 4, '#a8a090'); px(X + 9, Y + 9, 5, 4, '#a8a090'); }
- if (ch == 'C') { px(X, Y, T, T, '#6a5a50'); px(X, Y, T, 3, '#8a7a6a'); px(X + 3, Y + 6, 4, 2, '#4a3a34'); px(X + 9, Y + 11, 5, 2, '#4a3a34'); }
- if (ch == 'U') { px(X, Y, T, T, '#b8b0a0'); for (let i = 0; i < T; i += 4) px(X + 1, Y + i, 14, 2, '#8a8478'); }
- if (ch == 'H') { px(X, Y, T, T, '#b8844a'); px(X, Y + 15, T, 1, '#8a5a30'); px(X + 7, Y, 1, T, '#9a6a38'); }
- if (ch == 'K') { px(X, Y, T, T, '#5a3a24'); for (let i = 0; i < 3; i++) px(X + 1, Y + 2 + i * 5, 14, 3, ['#a03a3a', '#3a5aa0', '#3a8a4a'][(i + x) % 3]); }
- if (ch == 'r') { px(X, Y, T, T, '#9a2f3a'); px(X + 1, Y + 1, 14, 14, '#b84050'); }
- if (ch == 'Z') { px(X + 2, Y + 8, 12, 7, '#8a8a92'); px(X + 4, Y + 5, 8, 5, '#a8a8b0'); px(X + 6, Y + 3, 4, 4, '#c0c0c8'); px(X + 3, Y + 11, 3, 2, '#6a6a72'); }
- if (ch == 'M') { px(X, Y, T, T, '#d8d0c0'); px(X + 3, Y + 4, 4, 3, '#c8c0b0'); px(X + 10, Y + 10, 4, 3, '#c8c0b0'); }
+ const X = x * T, Y = y * T, h = hash(x, y), m = M(), inside = m.rows.some(r => r.includes('H'));
+ // grass base with tufts (also sits under most objects)
+ px(X, Y, T, T, '#5db04a');
+ const tx = h % 11 + 2, ty = (h >> 4) % 9 + 3;
+ px(X + tx, Y + ty, 1, 2, '#3f8c35'); px(X + tx + 1, Y + ty + 1, 1, 1, '#3f8c35'); px(X + tx - 1, Y + ty + 1, 1, 1, '#3f8c35');
+ if (h % 5 == 0) px(X + (h >> 8) % 12 + 2, Y + (h >> 6) % 12 + 2, 2, 1, '#74c45e');
+ if (ch == 'P') {
+  px(X, Y, T, T, '#dcc08a');
+  if (!'PD'.includes(nb(x, y - 1))) px(X, Y, T, 2, '#b8996a'); if (!'PD'.includes(nb(x, y + 1))) px(X, Y + 14, T, 2, '#b8996a');
+  if (!'PD'.includes(nb(x - 1, y))) px(X, Y, 2, T, '#b8996a'); if (!'PD'.includes(nb(x + 1, y))) px(X + 14, Y, 2, T, '#b8996a');
+  px(X + 4 + h % 3, Y + 5, 2, 1, '#c4a266'); px(X + 10, Y + 10 + h % 3, 2, 2, '#c4a266'); px(X + 7, Y + 7, 1, 1, '#efd9a8');
+ }
+ if (ch == 'S') {
+  const st2 = m.stage == 2;
+  px(X, Y, T, T, st2 ? '#cfc6b0' : '#bdb5a5'); px(X, Y + 7, T, 1, st2 ? '#a89f8a' : '#9a9282'); px(X, Y + 15, T, 1, st2 ? '#a89f8a' : '#9a9282');
+  px(X + (y % 2 ? 4 : 8), Y, 1, 8, st2 ? '#a89f8a' : '#9a9282'); px(X + (y % 2 ? 11 : 3), Y + 8, 1, 7, st2 ? '#a89f8a' : '#9a9282');
+  px(X + 1, Y + 1, 2, 1, '#ece4d0');
+ }
+ if (ch == 'W') {
+  px(X, Y, T, T, '#3b82c8'); px(X, Y + 8, T, 8, '#3577b8');
+  if (nb(x, y - 1) != 'W' && nb(x, y - 1) != 'b') px(X, Y, T, 2, '#bfe0f5');
+  const o = Math.floor(now / 350 + x + y) % 3 * 3; px(X + 2 + o, Y + 5, 5, 1, '#9fd0f0'); px(X + 8 - o, Y + 11, 5, 1, '#9fd0f0');
+ }
+ if (ch == 'b') {
+  px(X, Y, T, T, '#3577b8'); px(X + 1, Y, 14, T, '#a0703c'); px(X + 1, Y, 1, T, '#6b4423'); px(X + 14, Y, 1, T, '#6b4423');
+  for (let i = 1; i < T; i += 4) px(X + 2, Y + i, 12, 1, '#7a4f26'); px(X + 4, Y + 3, 1, 1, '#d4a060'); px(X + 10, Y + 9, 1, 1, '#d4a060');
+ }
+ if (ch == 'T') {
+  px(X + 1, Y + 1, 14, 12, '#2d6a2a'); px(X + 2, Y, 12, 11, '#3d8b37'); px(X + 3, Y + 2, 5, 3, '#5fb04f'); px(X + 9, Y + 6, 4, 3, '#2d6a2a');
+  px(X + 6, Y + 11, 4, 5, '#6b4423'); px(X + 6, Y + 11, 1, 5, '#8b5a2b'); px(X + 5, Y + 14, 6, 2, '#2d6a2a');
+ }
+ if (ch == 'R') {
+  px(X + 1, Y + 13, 14, 2, 'rgba(0,0,0,.2)'); px(X + 1, Y + 4, 14, 10, '#6d6d76'); px(X + 2, Y + 3, 12, 10, '#9a9aa4');
+  px(X + 4, Y + 4, 5, 2, '#c8c8d0'); px(X + 9, Y + 8, 3, 3, '#7d7d86');
+ }
+ if (ch == 'Z') {
+  px(X + 1, Y + 13, 14, 2, 'rgba(0,0,0,.2)'); px(X + 2, Y + 8, 12, 6, '#8a8a92'); px(X + 4, Y + 5, 8, 6, '#a8a8b0'); px(X + 6, Y + 3, 4, 5, '#c0c0c8'); px(X + 3, Y + 11, 3, 2, '#6a6a72'); px(X + 7, Y + 4, 2, 1, '#e0e0e8');
+ }
+ if (ch == 'B') {
+  if (inside) { // interior stone wall
+   px(X, Y, T, T, '#8a6a5a'); for (let r = 0; r < 4; r++) { px(X, Y + r * 4 + 3, T, 1, '#6a4e40'); px(X + ((r + x) % 2 ? 5 : 11), Y + r * 4, 1, 3, '#6a4e40'); }
+  } else if (nb(x, y - 1) != 'B') { // roof
+   px(X, Y, T, T, '#b5503c'); for (let r = 0; r < 4; r++) { px(X, Y + r * 4 + 3, T, 1, '#8c3a2a'); px(X + ((r) % 2 ? 4 : 10), Y + r * 4, 1, 3, '#8c3a2a'); } px(X, Y, T, 1, '#d46a50');
+  } else { // wall with window
+   px(X, Y, T, T, '#efe3c8'); px(X, Y + 14, T, 2, '#b8a888'); px(X + 4, Y + 3, 8, 7, '#5a3a24'); px(X + 5, Y + 4, 6, 5, '#7fb4e0'); px(X + 8, Y + 4, 1, 5, '#5a3a24'); px(X + 5, Y + 6, 6, 1, '#5a3a24'); px(X + 5, Y + 4, 2, 1, '#cfe8f8');
+  }
+ }
+ if (ch == 'D') {
+  px(X, Y, T, T, inside ? '#8a6a5a' : '#efe3c8'); px(X + 1, Y + 1, 14, 15, '#3a2412'); px(X + 3, Y + 3, 10, 13, '#6b4423'); px(X + 3, Y + 3, 10, 1, '#8b5a2b');
+  px(X + 8, Y + 3, 1, 13, '#4a2e1a'); px(X + 10, Y + 10, 2, 2, '#e8c46a'); px(X, Y + 15, T, 1, '#8c7a5a');
+ }
+ if (ch == 'F') {
+  const sw = Math.round(Math.sin(now / 500 + x * 2));
+  px(X + 7 + sw, Y + 9, 1, 4, '#3f8c35'); px(X + 5 + sw, Y + 6, 2, 2, '#ff7a9a'); px(X + 9 + sw, Y + 6, 2, 2, '#ff7a9a'); px(X + 7 + sw, Y + 4, 2, 2, '#ff7a9a'); px(X + 7 + sw, Y + 8, 2, 1, '#ff7a9a'); px(X + 7 + sw, Y + 6, 2, 2, '#ffe14a');
+ }
+ if (ch == 'C') {
+  px(X, Y, T, T, '#7a6a5e'); px(X + 3 + h % 4, Y + 5, 5, 1, '#5e4f45'); px(X + 8, Y + 11, 6, 1, '#5e4f45'); px(X + 2, Y + 9, 1, 3, '#5e4f45');
+  if (nb(x, y - 1) != 'C') { px(X, Y, T, 4, '#a09080'); px(X, Y + 4, T, 1, '#5e4f45'); px(X + 3, Y + 1, 4, 1, '#c0b0a0'); }
+ }
+ if (ch == 'U') { px(X, Y, T, T, '#bdb5a5'); for (let i = 0; i < T; i += 4) { px(X + 1, Y + i, 14, 2, '#d8d0c0'); px(X + 1, Y + i + 2, 14, 2, '#8a8478'); } }
+ if (ch == 'H') { px(X, Y, T, T, y % 2 ? '#c4915a' : '#b8844a'); px(X, Y + 15, T, 1, '#8a5a30'); px(X + ((y % 2) ? 5 : 11), Y, 1, T, '#9a6a38'); px(X + 2, Y + 4, 2, 1, '#d4a470'); }
+ if (ch == 'K') {
+  px(X, Y, T, T, '#4a2e1a'); px(X + 1, Y + 1, 14, 14, '#6b4423');
+  for (let i = 0; i < 2; i++) { px(X + 1, Y + 7 + i * 7, 14, 1, '#3a2412'); for (let j = 0; j < 6; j++) px(X + 2 + j * 2, Y + 2 + i * 7 + (j % 2), 2, 5 - (j % 2), ['#a03a3a', '#3a5aa0', '#3a8a4a', '#c8a030', '#7a3a8a'][(j + x + i) % 5]); }
+ }
+ if (ch == 'r') {
+  px(X, Y, T, T, '#a03040'); px(X + 1, Y + 1, 14, 14, '#c24a5a'); px(X + 3, Y + 3, 10, 10, '#a03040');
+  if (nb(x - 1, y) != 'r') px(X, Y, 2, T, '#e8c46a'); if (nb(x + 1, y) != 'r') px(X + 14, Y, 2, T, '#e8c46a');
+ }
+ if (ch == 'M') { px(X, Y, T, T, '#dcd4c4'); px(X + 3, Y + 4, 4, 3, '#cac2b0'); px(X + 10, Y + 10, 4, 3, '#cac2b0'); px(X + 1, Y + 12, 3, 1, '#ece6d8'); }
 }
-function person(o, dir) {
- const X = o.x * T, Y = o.y * T - 2;
- px(X + 4, Y + 14, 8, 2, 'rgba(0,0,0,.25)'); px(X + 4, Y + 8, 8, 7, o.c); px(X + 5, Y + 2, 6, 6, '#f0c8a0');
- px(X + 4, Y + 1, 8, 3, o.hair); px(X + 4, Y + 3, 1, 5, o.hair); px(X + 11, Y + 3, 1, 5, o.hair);
- if (dir != 'up') { px(X + 6, Y + 5, 1, 1, '#222'); px(X + 9, Y + 5, 1, 1, '#222'); }
- if (o.boss) px(X + 4, Y + 8, 8, 2, '#fff');
+
+// 16x16 character sprite. dir: up/down/left/right, step: 0/1 walk frame
+function drawChar(o, dir, step, X, Y) {
+ const sk = '#f2c9a0', pants = o.pants || '#3a3a52', dress = o.dress;
+ px(X + 3, Y + 14, 10, 2, 'rgba(0,0,0,.28)');
+ // legs
+ if (!dress) { px(X + 5, Y + (step ? 12 : 11), 3, step ? 3 : 4, pants); px(X + 8, Y + (step ? 11 : 12), 3, step ? 4 : 3, pants); }
+ else { px(X + 5, Y + 12, 2, 3, sk); px(X + 9, Y + 12, 2, 3, sk); }
+ px(X + 5, Y + 14, 3, 1, '#2a1a12'); px(X + 8, Y + 14, 3, 1, '#2a1a12');
+ // body
+ if (dress) { px(X + 4, Y + 7, 8, 4, o.c); px(X + 3, Y + 10, 10, 3, o.c); px(X + 3, Y + 12, 10, 1, 'rgba(0,0,0,.2)'); px(X + 4, Y + 9, 8, 1, 'rgba(0,0,0,.18)'); }
+ else { px(X + 4, Y + 7, 8, 5, o.c); px(X + 4, Y + 10, 8, 1, 'rgba(0,0,0,.25)'); }
+ if (o.boss) { px(X + 6, Y + 7, 4, 2, '#fff'); }
+ const a = step ? 1 : 0;
+ if (dir == 'left') { px(X + 6, Y + 8 + a, 3, 3, sk); } else if (dir == 'right') { px(X + 7, Y + 8 + a, 3, 3, sk); }
+ else { px(X + 3, Y + 8 + a, 1, 3, sk); px(X + 12, Y + 8 + (1 - a), 1, 3, sk); }
+ if (o.pack && dir != 'down') px(X + 5, Y + 7, 6, 4, '#7a4a22');
+ if (o.pack && dir == 'down') { px(X + 4, Y + 7, 1, 4, '#7a4a22'); px(X + 11, Y + 7, 1, 4, '#7a4a22'); }
+ // head
+ px(X + 4, Y + 1, 8, 7, sk); px(X + 5, Y, 6, 1, sk); px(X + 5, Y + 8, 6, 1, sk);
+ const hr = o.hair;
+ if (dir == 'up') { px(X + 4, Y, 8, 8, hr); px(X + 5, Y - 1, 6, 1, hr); }
+ else if (dir == 'down') { px(X + 4, Y, 8, 3, hr); px(X + 3, Y + 1, 1, 5, hr); px(X + 12, Y + 1, 1, 5, hr); px(X + 6, Y + 4, 1, 2, '#222'); px(X + 9, Y + 4, 1, 2, '#222'); px(X + 5, Y + 6, 1, 1, '#e8a090'); px(X + 10, Y + 6, 1, 1, '#e8a090'); }
+ else if (dir == 'left') { px(X + 4, Y, 8, 3, hr); px(X + 8, Y + 1, 4, 6, hr); px(X + 5, Y + 4, 1, 2, '#222'); }
+ else { px(X + 4, Y, 8, 3, hr); px(X + 4, Y + 1, 4, 6, hr); px(X + 10, Y + 4, 1, 2, '#222'); }
+ if (o.cap) { px(X + 3, Y - 1, 10, 3, o.cap); px(X + 5, Y - 2, 6, 1, o.cap); if (dir == 'down') px(X + 4, Y + 2, 8, 1, 'rgba(0,0,0,.25)'); if (dir == 'left') px(X + 2, Y + 1, 3, 1, o.cap); if (dir == 'right') px(X + 11, Y + 1, 3, 1, o.cap); }
 }
-function chest(c) {
+const FEM = /^(Mrs|Miss|Mademoiselle|Marcia|Tessie|Sara|Miranda|Marion|Irma|Edith|The Florist|Daphne)/;
+const look = o => ({...o, dress: o.dress ?? FEM.test(o.name || o.id)});
+const PLAYER = {c: '#2f4f8a', hair: '#4a3020', pants: '#55555f', pack: true}; // plain school uniform, no costume
+function heart(X, Y, c) { px(X + 1, Y, 2, 1, c); px(X + 5, Y, 2, 1, c); px(X, Y + 1, 4, 2, c); px(X + 4, Y + 1, 4, 2, c); px(X + 1, Y + 3, 6, 1, c); px(X + 2, Y + 4, 4, 1, c); px(X + 3, Y + 5, 2, 1, c); px(X + 1, Y + 1, 1, 1, '#fff'); }
+function chest(c, now) {
  const X = c.x * T, Y = c.y * T, open = save.opened.includes(c.id);
- px(X + 2, Y + 7, 12, 8, '#8a4a20'); px(X + 2, Y + 7, 12, 2, '#a85a28'); px(X + 2, Y + 11, 12, 1, '#5a2e12');
- if (open) { px(X + 2, Y + 3, 12, 4, '#6a3818'); px(X + 4, Y + 5, 8, 2, '#222'); } else { px(X + 2, Y + 3, 12, 4, '#a85a28'); px(X + 7, Y + 7, 2, 3, '#e8c46a'); }
+ px(X + 2, Y + 14, 12, 2, 'rgba(0,0,0,.25)'); px(X + 2, Y + 7, 12, 8, '#8a4a20'); px(X + 2, Y + 7, 12, 1, '#c27a3a'); px(X + 2, Y + 11, 12, 1, '#5a2e12'); px(X + 2, Y + 7, 1, 8, '#6a3818'); px(X + 13, Y + 7, 1, 8, '#6a3818');
+ px(X + 2, Y + 9, 12, 1, '#e8c46a'); px(X + 2, Y + 13, 12, 1, '#e8c46a');
+ if (open) { px(X + 2, Y + 3, 12, 4, '#6a3818'); px(X + 4, Y + 5, 8, 2, '#1a1a1a'); }
+ else { px(X + 2, Y + 3, 12, 4, '#a85a28'); px(X + 2, Y + 3, 12, 1, '#c27a3a'); px(X + 7, Y + 8, 2, 3, '#ffe14a');
+  if (Math.sin(now / 250 + c.x) > 0.6) { px(X + 12, Y + 2, 1, 3, '#fff'); px(X + 11, Y + 3, 3, 1, '#fff'); } }
 }
-function sign(s) { const X = s.x * T, Y = s.y * T; px(X + 7, Y + 9, 2, 6, '#6b4a2a'); px(X + 2, Y + 3, 12, 7, '#c89a5a'); px(X + 4, Y + 5, 8, 1, '#6b4a2a'); px(X + 4, Y + 7, 6, 1, '#6b4a2a'); }
+function sign(s) { const X = s.x * T, Y = s.y * T; px(X + 3, Y + 14, 10, 2, 'rgba(0,0,0,.2)'); px(X + 7, Y + 9, 2, 6, '#6b4423'); px(X + 2, Y + 2, 12, 8, '#8a5a2b'); px(X + 3, Y + 3, 10, 6, '#d4a868'); px(X + 4, Y + 4, 8, 1, '#6b4423'); px(X + 4, Y + 6, 6, 1, '#6b4423'); }
 const visible = n => !(n.block && (has(n.id) || cheat));
+
+// Pokemon-style battle scene drawn behind the dialogue box. B is set by the battle and duel screens.
+function drawBattle(now) {
+ px(0, 0, 320, 224, '#bfe6f5'); px(0, 0, 320, 40, '#9fd8f0'); px(0, 62, 320, 162, '#6fbf5a'); px(0, 62, 320, 3, '#4a9a3a');
+ for (let i = 0; i < 8; i++) { px(i * 44 + 8, 90 + (i % 3) * 14, 6, 2, '#5aa84a'); px(i * 40 + 20, 130 + (i % 2) * 10, 5, 2, '#5aa84a'); }
+ const ell = (cx, cy, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 6.2832); g.fill(); };
+ ell(238, 78, 42, 9, '#4a9a3a'); ell(238, 76, 38, 7, '#7bcf64'); ell(78, 124, 48, 10, '#4a9a3a'); ell(78, 122, 44, 8, '#7bcf64');
+ const spr = (o, dir, cx, cy, s) => { g.save(); g.translate(cx - 8 * s, cy - 16 * s); g.scale(s, s); drawChar(o, dir, 0, 0, 0); g.restore(); };
+ const bob = Math.round(Math.sin(now / 400));
+ spr(look(B.o), 'down', 238, 72 + bob, 3); spr(PLAYER, 'up', 78, 118 - bob, 4);
+ const bar = (x, y, w, v, m, label) => { const r = Math.max(0, v) / m; px(x, y, w, 6, '#222'); px(x + 1, y + 1, w - 2, 4, '#555'); px(x + 1, y + 1, Math.round((w - 2) * r), 4, r > 0.5 ? '#3ac84a' : r > 0.2 ? '#e8c030' : '#e03a3a'); g.fillStyle = '#222'; g.fillText(label, x - 14, y + 6); };
+ g.font = 'bold 8px monospace'; g.textBaseline = 'alphabetic';
+ px(8, 8, 128, 30, '#f8f0d8'); px(10, 10, 124, 26, '#2a2a2a'); px(11, 11, 122, 24, '#f8f0d8'); g.fillStyle = '#222'; g.fillText(B.name, 15, 21); bar(38, 26, 90, B.hp, B.hm, 'HP');
+ px(176, 112, 136, B.sp != null ? 38 : 30, '#f8f0d8'); px(178, 114, 132, B.sp != null ? 34 : 26, '#2a2a2a'); px(179, 115, 130, B.sp != null ? 32 : 24, '#f8f0d8'); g.fillStyle = '#222'; g.fillText('You', 183, 125); bar(206, 130, 96, B.me, B.mm, 'HP');
+ if (B.sp != null) { const r = B.sp / B.spm; px(206, 140, 96, 6, '#222'); px(207, 141, 94, 4, '#555'); px(207, 141, Math.round(94 * r), 4, '#3a8ae0'); g.fillStyle = '#222'; g.fillText('SP', 192, 146); }
+ if (B.osp != null && B.osp >= 2) { g.fillStyle = '#c03030'; g.fillText('!! gathering strength', 15, 47); }
+}
+
+// per-frame movement: smooth tween toward the tile, plus held keys
+const held = {}, tapped = {};
+function update() {
+ for (const k of ['ox', 'oy']) { const v = p[k]; if (v) p[k] = v > 0 ? Math.max(0, v - 2) : Math.min(0, v + 2); }
+ if (mode == 'walk' && !p.ox && !p.oy) {
+  const d = ['up', 'down', 'left', 'right'].find(k => held[k] || tapped[k]);
+  tapped.up = tapped.down = tapped.left = tapped.right = false;
+  if (d) move(d);
+ }
+}
 function draw(now) {
+ update();
  const m = M();
+ if (bannerFor != cur) { bannerFor = cur; banner = {text: m.name, t: 0}; }
  m.rows.forEach((r, y) => [...r].forEach((ch, x) => tile(ch, x, y, now)));
- m.signs.forEach(sign); m.chests.forEach(chest);
- if (m.lottery) { const X = m.lottery.x * T, Y = m.lottery.y * T; px(X + 3, Y + 12, 10, 3, '#1a1a1a'); px(X + 3, Y + 5, 10, 8, '#2a2a2a'); px(X + 3, Y + 5, 10, 2, '#3a3a3a'); px(X + 5, Y + 8, 2, 1, '#555'); px(X + 9, Y + 10, 2, 1, '#555'); }
- const h1 = document.querySelector('h1'), tt = STAGES[m.stage || 1].title; if (h1.textContent != tt) h1.textContent = tt;
- m.npcs.filter(visible).forEach(n => {
-  person(n, 'down');
-  if (!n.talk && !n.shop && !n.boss && !has(n.id)) { px(n.x * T + 6, n.y * T - 8, 4, 5, '#e8c46a'); px(n.x * T + 7, n.y * T - 10, 2, 1, '#e8c46a'); }
- });
- person(p, p.dir);
- if (m.ending) px(m.ending.x * T + 4, m.ending.y * T + 4, 8, 8, 'rgba(255,240,180,' + (0.5 + 0.4 * Math.sin(now / 300)) + ')');
- if (flash > 0) { px(0, 0, W * T, H * T, 'rgba(0,0,0,' + flash + ')'); flash -= 0.08; }
- const i = save.items;
- hud.textContent = m.name + '   ♥' + maxHearts() + '  XP ' + save.xp + '   P' + i.potion + ' H' + i.hint + ' S' + i.skip + ((m.stage == 2) ? '  Duels ' + DUELISTS.filter(has).length + '/' + DUELISTS.length : '') + (cheat ? '  [CHEAT]' : '') + (saveOK ? '' : '  (progress not being saved)');
+ if (m.lottery) { const X = m.lottery.x * T, Y = m.lottery.y * T; px(X + 2, Y + 13, 12, 3, 'rgba(0,0,0,.3)'); px(X + 3, Y + 5, 10, 9, '#2a2a2a'); px(X + 3, Y + 5, 10, 2, '#4a4a4a'); px(X + 5, Y + 8, 2, 1, '#666'); px(X + 9, Y + 11, 2, 1, '#666'); px(X + 3, Y + 5, 1, 9, '#1a1a1a'); }
+ const ents = [...m.signs.map(s => ({y: s.y, f: () => sign(s)})), ...m.chests.map(c => ({y: c.y, f: () => chest(c, now)})),
+  ...m.npcs.filter(visible).map(n => ({y: n.y, f: () => {
+   const bob = Math.sin(now / 420 + n.x) > 0.8 ? 1 : 0;
+   drawChar(look(n), n.dir || 'down', n.step || 0, n.x * T, n.y * T - 2 - bob);
+   if (!n.talk && !n.shop && !n.boss && !n.duel && !has(n.id)) mark2(n, now); if (n.duel && !has(n.id)) mark2(n, now);
+  }})), {y: p.y + (p.oy || 0) / T, f: () => drawChar(PLAYER, p.dir, p.ox || p.oy ? Math.floor(p.step) % 2 : 0, p.x * T + (p.ox || 0), p.y * T + (p.oy || 0) - 2)}];
+ ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
+ if (m.ending) { const a = 0.5 + 0.4 * Math.sin(now / 300); px(m.ending.x * T + 3, m.ending.y * T + 3, 10, 10, 'rgba(255,240,180,' + a + ')'); px(m.ending.x * T + 6, m.ending.y * T + 6, 4, 4, 'rgba(255,255,255,' + a + ')'); }
+ // hearts, coins, items (Zelda-style HUD)
+ const i = save.items, hn = maxHearts(); px(0, 0, 320, 17, 'rgba(0,0,0,.45)');
+ for (let k = 0; k < hn; k++) heart(4 + (k % 12) * 9, 3 + Math.floor(k / 12) * 7, '#e8344a');
+ const cx = 4 + Math.min(hn, 12) * 9 + 6; px(cx, 4, 6, 6, '#ffd23f'); px(cx + 1, 5, 4, 4, '#e8a800'); px(cx + 2, 6, 2, 2, '#ffd23f');
+ g.font = 'bold 8px monospace'; g.fillStyle = '#fff'; g.fillText(String(save.xp), cx + 9, 10);
+ g.fillStyle = '#ffd0d0'; g.fillText('P' + i.potion, 238, 10); g.fillStyle = '#d0e8ff'; g.fillText('H' + i.hint, 258, 10); g.fillStyle = '#d0ffd0'; g.fillText('S' + i.skip, 278, 10);
+ if (m.stage == 2) { g.fillStyle = '#ffe9a8'; g.fillText(DUELISTS.filter(has).length + '/' + DUELISTS.length, 296, 10); }
+ // area name banner
+ if (banner.t < 150) { banner.t++; const k = banner.t < 15 ? banner.t / 15 : banner.t > 130 ? (150 - banner.t) / 20 : 1; const w = m.name.length * 5 + 24; const bx = 160 - w / 2, by = 22 - (1 - k) * 20;
+  px(bx - 2, by - 2, w + 4, 16, '#2a1f14'); px(bx, by, w, 12, '#f4e9c8'); g.fillStyle = '#2a1f14'; g.textAlign = 'center'; g.fillText(m.name, 160, by + 9); g.textAlign = 'left'; }
+ if (B && (mode == 'battle' || (mode == 'talk' && B.on))) drawBattle(now);
+ if (flash > 0) { g.fillStyle = '#000'; g.beginPath(); g.rect(0, 0, W * T, H * T); g.arc(160, 112, Math.max(0, (1 - flash)) * 200, 0, 6.2832, true); g.fill('evenodd'); flash -= 0.07; }
+ document.getElementById('wrap').classList.toggle('battle', !!(B && (mode == 'battle' || (mode == 'talk' && B.on))));
+ hud.textContent = m.name + ', ' + maxHearts() + ' hearts, ' + save.xp + ' XP, potions ' + i.potion + ', hints ' + i.hint + ', skips ' + i.skip + (cheat ? ', cheat on' : '') + (saveOK ? '' : ', progress not being saved');
  requestAnimationFrame(draw);
 }
+function mark2(n, now) { const X = n.x * T, Y = n.y * T - 12 + Math.round(Math.sin(now / 200)); px(X + 7, Y, 2, 5, '#ffd23f'); px(X + 7, Y + 6, 2, 2, '#ffd23f'); px(X + 6, Y - 1, 4, 1, '#a07000'); }
 const blink = cls => { cv.classList.add(cls); setTimeout(() => cv.classList.remove(cls), 280); };
 
 // ---- world ----
@@ -120,24 +244,25 @@ setInterval(() => {
   const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0], [0, 0]][Math.floor(Math.random() * 6)], nx = n.x + dx, ny = n.y + dy;
   if (Math.abs(nx - n.hx) > 3 || Math.abs(ny - n.hy) > 3 || !m.rows[ny] || !WALKABLE.includes(m.rows[ny][nx])) return;
   if ((nx == p.x && ny == p.y) || objAt(nx, ny) || m.warps.some(w => w.x == nx && w.y == ny)) return;
-  n.x = nx; n.y = ny;
+  n.x = nx; n.y = ny; n.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up'; n.step = 1 - (n.step || 0);
  });
 }, 700);
 const dv = {up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]};
-function go(to, tx, ty) { cur = to; p.x = tx; p.y = ty; save.cur = cur; save.x = tx; save.y = ty; store(); flash = 1; sfx.warp(); }
+function go(to, tx, ty) { cur = to; p.x = tx; p.y = ty; p.ox = p.oy = 0; save.cur = cur; save.x = tx; save.y = ty; store(); flash = 1; sfx.warp(); }
 function move(d) {
  if (mode != 'walk') return; p.dir = d;
  const m = M(), nx = p.x + dv[d][0], ny = p.y + dv[d][1];
  if (nx < 0 || ny < 0 || nx >= W || ny >= H || SOLID.includes(m.rows[ny][nx]) || objAt(nx, ny)) return;
  const w = m.warps.find(w => w.x == nx && w.y == ny);
  if (w && w.req && !unlocked[w.req]()) return say('Blocked', [w.msg || 'You cannot go that way yet.']);
- p.x = nx; p.y = ny; sfx.step();
+ p.x = nx; p.y = ny; p.ox = -dv[d][0] * T; p.oy = -dv[d][1] * T; p.step++; sfx.step();
  if (w) go(w.to, w.tx, w.ty);
  else if (m.ending && nx == m.ending.x && ny == m.ending.y) ending();
 }
 function act() {
  if (mode != 'walk') return;
  const o = objAt(p.x + dv[p.dir][0], p.y + dv[p.dir][1]); if (!o) return;
+ if (o.c) o.dir = {up: 'down', down: 'up', left: 'right', right: 'left'}[p.dir];
  if (o.text && !o.id) return say('Sign', [o.text]);
  if (o.lottery) return lottery();
  if (o.type) return openChest(o);
@@ -161,7 +286,10 @@ function openChest(c) {
 }
 
 // ---- dialogue ----
-function show(html) { box.innerHTML = html; box.style.display = 'block'; }
+function show(html) {
+ box.innerHTML = html; box.style.display = 'block';
+ const f = box.querySelector('button:not(:disabled)'); if (f && !box.querySelector('input,textarea')) f.focus();
+}
 function say(who, lines, next) {
  mode = 'talk'; let i = 0;
  const step = () => {
@@ -203,7 +331,7 @@ function battle(n) {
  if (cheat) return win(n);
  mode = 'battle'; let hp = hpOf(n), me = maxHearts(), streak = 0, hinted = false, gone = [];
  const qs = pick(n), name = n.name || n.id, missed = [];
- const top = () => '<b>' + name + '</b> ' + '♥'.repeat(hp) + ' &nbsp;|&nbsp; You ' + '♥'.repeat(me) + (streak > 1 ? ' &nbsp;|&nbsp; Streak x' + streak : '');
+ const top = () => (B = {on: true, o: n, name, hp, hm: hpOf(n), me, mm: maxHearts()}) && '<b>' + name + '</b> ' + '♥'.repeat(hp) + ' &nbsp;|&nbsp; You ' + '♥'.repeat(me) + (streak > 1 ? ' &nbsp;|&nbsp; Streak x' + streak : '');
  const bar = () => ['potion', 'hint', 'skip'].filter(k => save.items[k] > 0 && !(k == 'hint' && save.diff == 'hard'))
   .map(k => '<button class="it" data-it="' + k + '">' + ITEMS[k][0] + ' (' + save.items[k] + ')</button>').join('');
  const right = (q, free) => {
@@ -248,10 +376,10 @@ function faint(n, missed, again = battle) {
  const list = missed.slice(0, 6).map(q => '<li>' + q.q + '<br><b>' + q.a + '</b></li>').join('');
  show('<b>You are out of strength.</b><p>Review what you missed, then try again.</p><ul>' + list + '</ul><button id="re">Rematch</button><button id="lv">Walk away</button>');
  document.getElementById('re').onclick = () => again(n);
- document.getElementById('lv').onclick = () => { box.style.display = 'none'; mode = 'walk'; };
+ document.getElementById('lv').onclick = () => { B = null; box.style.display = 'none'; mode = 'walk'; };
 }
 function win(n) {
- const first = !has(n.id); if (first) save.beaten.push(n.id); save.xp += first ? 50 : 10; store(); mode = 'walk'; box.style.display = 'none'; sfx.win();
+ B = null; const first = !has(n.id); if (first) save.beaten.push(n.id); save.xp += first ? 50 : 10; store(); mode = 'walk'; box.style.display = 'none'; sfx.win();
  say(n.name || n.id, [n.boss ? '"Very well. Here is the key to the gate. Do not go near the Rock, girls never come back from it." The gate to the Bush Track is now open.'
   : n.block ? '"Go on, then. The way is clear."' : '"Well done. Go and find the others."']);
 }
@@ -273,7 +401,7 @@ function duel(n) {
  const d = n.duel, name = n.name || n.id, MAXHP = maxHearts() * 2, MAXSP = 5, pool = duelPool(n.story), used = new Set(), missed = [];
  const atk = Math.max(1, d.atk + (save.diff == 'hard' ? 1 : save.diff == 'easy' ? -1 : 0));
  let me = MAXHP, sp = MAXSP, hp = d.hp, osp = 0, turn = 0, guard = false, streak = 0;
- const status = () => '<b>' + name + '</b> HP ' + meter(hp, d.hp) + ' &nbsp;SP ' + meter(osp, 3) + (osp >= 2 ? ' <i>(gathering strength!)</i>' : '') +
+ const status = () => (B = {on: true, o: n, name, hp, hm: d.hp, me, mm: MAXHP, sp, spm: MAXSP, osp, ospm: 3}) && '<b>' + name + '</b> HP ' + meter(hp, d.hp) + ' &nbsp;SP ' + meter(osp, 3) + (osp >= 2 ? ' <i>(gathering strength!)</i>' : '') +
   '<br><b>You</b> HP ' + meter(me, MAXHP) + ' &nbsp;SP ' + meter(sp, MAXSP) + (streak > 1 ? ' &nbsp;Streak x' + streak : '');
  const nextQ = kind => {
   const ofKind = () => pool.filter(q => kind == 'sa' ? q.t == 'sa' : q.t == 'mc');
@@ -344,7 +472,7 @@ function duel(n) {
  menu();
 }
 function duelWin(n) {
- const first = !has(n.id); if (first) save.beaten.push(n.id); save.xp += first ? 80 : 20; store(); mode = 'walk'; box.style.display = 'none'; sfx.win();
+ B = null; const first = !has(n.id); if (first) save.beaten.push(n.id); save.xp += first ? 80 : 20; store(); mode = 'walk'; box.style.display = 'none'; sfx.win();
  const lines = [n.outro];
  if (first && DUELISTS.every(has) && !save.scholar) { save.scholar = true; save.xp += 300; store(); lines.push('You have beaten every story. Title earned: JACKSON SCHOLAR! (+300 XP)'); }
  say(n.name || n.id, lines);
@@ -434,7 +562,17 @@ addEventListener('keydown', e => {
  if (e.key == 'j' || e.key == 'J' || (e.key == 'Escape' && mode == 'journal')) return journal();
  if (mode == 'walk' && e.key.length == 1) { typed = (typed + e.key.toLowerCase()).slice(-8); if (typed == 'xyzzyxyz') { cheat = !cheat; typed = ''; } }
  const m = {ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right'}[e.key];
- if (m) { e.preventDefault(); move(m); } else if (e.key == ' ' || (e.key == 'Enter' && mode == 'walk')) { if (mode == 'walk') { e.preventDefault(); act(); } }
+ if ((e.key == 'ArrowUp' || e.key == 'ArrowDown') && mode != 'walk' && box.style.display == 'block') {
+  e.preventDefault(); const bs = [...box.querySelectorAll('button:not(:disabled)')]; if (bs.length) { const i = bs.indexOf(document.activeElement); bs[(i + (e.key == 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); } return;
+ }
+ if (m) { e.preventDefault(); if (mode == 'walk') { held[m] = tapped[m] = true; p.dir = m; } } else if (e.key == ' ' || (e.key == 'Enter' && mode == 'walk')) { if (mode == 'walk') { e.preventDefault(); act(); } }
 });
-document.querySelectorAll('#pad button').forEach(b => b.onclick = () => b.dataset.k == 'act' ? act() : move(b.dataset.k));
+addEventListener('keyup', e => { const m = {ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right'}[e.key]; if (m) held[m] = false; });
+addEventListener('blur', () => { held.up = held.down = held.left = held.right = false; });
+document.querySelectorAll('#pad button').forEach(b => {
+ const k = b.dataset.k;
+ if (k == 'act') { b.onclick = act; return; }
+ b.onpointerdown = e => { e.preventDefault(); held[k] = tapped[k] = true; p.dir = k; };
+ ['onpointerup', 'onpointerleave', 'onpointercancel'].forEach(ev => b[ev] = () => { held[k] = false; });
+});
 requestAnimationFrame(draw);
