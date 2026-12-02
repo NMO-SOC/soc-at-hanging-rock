@@ -237,6 +237,7 @@ function draw(now) {
  // area name banner
  if (banner.t < 150) { banner.t++; const k = banner.t < 15 ? banner.t / 15 : banner.t > 130 ? (150 - banner.t) / 20 : 1; const w = banner.text.length * 5 + 24; const bx = 160 - w / 2, by = 22 - (1 - k) * 20;
   px(bx - 2, by - 2, w + 4, 16, '#2a1f14'); px(bx, by, w, 12, '#f4e9c8'); g.fillStyle = '#2a1f14'; g.textAlign = 'center'; g.fillText(banner.text, 160, by + 9); g.textAlign = 'left'; }
+ if (cheat) { g.font = 'bold 8px monospace'; g.fillStyle = '#e8344a'; g.fillText('CHEAT ON', 4, 219); }
  if (B && (mode == 'battle' || (mode == 'talk' && B.on))) drawBattle(now);
  if (flash > 0) { g.fillStyle = '#000'; g.beginPath(); g.rect(0, 0, W * T, H * T); g.arc(160, 112, Math.max(0, (1 - flash)) * 200, 0, 6.2832, true); g.fill('evenodd'); flash -= 0.07; }
  document.getElementById('wrap').classList.toggle('battle', !!(B && (mode == 'battle' || (mode == 'talk' && B.on))));
@@ -613,7 +614,7 @@ addEventListener('keydown', e => {
  audioStart();
  if (e.target.tagName == 'INPUT' || e.target.tagName == 'TEXTAREA') return;
  if (e.key == 'j' || e.key == 'J' || (e.key == 'Escape' && mode == 'journal')) return journal();
- if (mode == 'walk' && e.key.length == 1) { typed = (typed + e.key.toLowerCase()).slice(-8); if (typed == 'xyzzyxyz') { cheat = !cheat; typed = ''; } }
+ if ((mode == 'walk' || mode == 'menu') && e.key.length == 1) { typed = (typed + e.key.toLowerCase()).slice(-8); if (typed == 'xyzzyxyz') { cheat = !cheat; typed = ''; banner = {text: 'CHEAT ' + (cheat ? 'ON' : 'OFF'), t: 0}; sfx.win(); } }
  const m = {ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right'}[e.key];
  if ((e.key == 'ArrowUp' || e.key == 'ArrowDown') && mode != 'walk' && box.style.display == 'block') {
   e.preventDefault(); const bs = [...box.querySelectorAll('button:not(:disabled)')]; if (bs.length) { const i = bs.indexOf(document.activeElement); bs[(i + (e.key == 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); } return;
