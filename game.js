@@ -1,17 +1,20 @@
 // Appleyard College quest: tiny top-down RPG, no dependencies. Art and sound are generated in code (no copyrighted assets).
 const T = 16, W = 20, H = 14, cv = document.getElementById('c'), g = cv.getContext('2d');
 const box = document.getElementById('box'), hud = document.getElementById('hud'), jr = document.getElementById('journal');
-const SOLID = 'TRBWCK', STUDENTS = ['Miranda', 'Marion', 'Irma', 'Edith'], WALKABLE = 'GPFH';
+const SOLID = 'TRBWCKZ', STUDENTS = ['Miranda', 'Marion', 'Irma', 'Edith'], WALKABLE = 'GPFHS', BOYS = ['Bobby', 'Harry', 'Dickie'];
+const STAGES = {1: {start: ['grounds', 10, 11], title: 'STAGE 1 · APPLEYARD COLLEGE · ST VALENTINE’S DAY, 1900'},
+ 2: {start: ['sq1', 10, 11], title: 'STAGE 2 · THE LOTTERY · JUNE 27TH'}};
 const BASE = {easy: 6, normal: 4, hard: 3}, DIFFS = ['easy', 'normal', 'hard'];
 const ITEMS = {potion: ['Heart potion', 30], hint: ['Hint scroll', 20], skip: ['Skip token', 40]};
 const CATS = {'picnic-who': 'Picnic: who said it', 'picnic-theme': 'Picnic: themes', 'lottery-story': 'Lottery: which story', 'lottery-theme': 'Lottery: themes',
- technique: 'Techniques', 'technique-sa': 'Techniques (in your own words)', vocab: 'Analytical vocabulary'};
+ technique: 'Techniques', 'technique-sa': 'Techniques (in your own words)', vocab: 'Analytical vocabulary',
+ 'lottery-plot': 'The Lottery: plot and characters', 'lottery-sa': 'The Lottery: in your own words'};
 const save = Object.assign({beaten: [], xp: 0, opened: [], cur: 'grounds', ended: false, items: {potion: 0, hint: 0, skip: 0}, tips: [], learned: {}, wrong: {}, diff: 'normal', mute: false},
  JSON.parse(localStorage.getItem('appleyard-quest') || '{}'));
 if (!MAPS[save.cur]) save.cur = 'grounds';
 const store = () => localStorage.setItem('appleyard-quest', JSON.stringify(save));
 const has = id => save.beaten.includes(id);
-const unlocked = {gate: () => has('Mrs Appleyard')};
+const unlocked = {gate: () => has('Mrs Appleyard'), boys: () => BOYS.every(has)};
 const MAPS_CHESTS = {}; Object.values(MAPS).forEach(m => (m.chests || []).forEach(c => MAPS_CHESTS[c.id] = c));
 const maxHearts = () => BASE[save.diff] + save.opened.filter(id => MAPS_CHESTS[id] && MAPS_CHESTS[id].type == 'heart').length;
 let cur = save.cur, mode = 'walk', flash = 0, cheat = false, typed = '';
@@ -52,12 +55,13 @@ function tile(ch, x, y, now) {
  if (ch == 'F') { px(X + 6, Y + 6, 4, 4, '#e86a8a'); px(X + 7, Y + 7, 2, 2, '#ffd84a'); }
  if (ch == 'W') { px(X, Y, T, T, '#3a7fc4'); const o = Math.floor(now / 400 + x) % 2 * 4; px(X + 2 + o, Y + 5, 5, 1, '#8ec4f0'); px(X + 8 - o, Y + 11, 5, 1, '#8ec4f0'); }
  if (ch == 'b') { px(X, Y, T, T, '#3a7fc4'); px(X + 2, Y, 12, T, '#9a6a3a'); for (let i = 0; i < T; i += 4) px(X + 2, Y + i, 12, 1, '#6b4a2a'); }
- if (ch == 'S') { px(X, Y, T, T, '#b8b0a0'); px(X + 2, Y + 3, 5, 4, '#a8a090'); px(X + 9, Y + 9, 5, 4, '#a8a090'); }
+ if (ch == 'S') { px(X, Y, T, T, '#b8b0a0'); if (M().stage == 2) { px(X, Y, T, T, '#cfc6b0'); px(X + 1, Y + 1, 6, 6, '#c2b9a2'); px(X + 9, Y + 9, 6, 6, '#c2b9a2'); } px(X + 2, Y + 3, 5, 4, '#a8a090'); px(X + 9, Y + 9, 5, 4, '#a8a090'); }
  if (ch == 'C') { px(X, Y, T, T, '#6a5a50'); px(X, Y, T, 3, '#8a7a6a'); px(X + 3, Y + 6, 4, 2, '#4a3a34'); px(X + 9, Y + 11, 5, 2, '#4a3a34'); }
  if (ch == 'U') { px(X, Y, T, T, '#b8b0a0'); for (let i = 0; i < T; i += 4) px(X + 1, Y + i, 14, 2, '#8a8478'); }
  if (ch == 'H') { px(X, Y, T, T, '#b8844a'); px(X, Y + 15, T, 1, '#8a5a30'); px(X + 7, Y, 1, T, '#9a6a38'); }
  if (ch == 'K') { px(X, Y, T, T, '#5a3a24'); for (let i = 0; i < 3; i++) px(X + 1, Y + 2 + i * 5, 14, 3, ['#a03a3a', '#3a5aa0', '#3a8a4a'][(i + x) % 3]); }
  if (ch == 'r') { px(X, Y, T, T, '#9a2f3a'); px(X + 1, Y + 1, 14, 14, '#b84050'); }
+ if (ch == 'Z') { px(X + 2, Y + 8, 12, 7, '#8a8a92'); px(X + 4, Y + 5, 8, 5, '#a8a8b0'); px(X + 6, Y + 3, 4, 4, '#c0c0c8'); px(X + 3, Y + 11, 3, 2, '#6a6a72'); }
  if (ch == 'M') { px(X, Y, T, T, '#d8d0c0'); px(X + 3, Y + 4, 4, 3, '#c8c0b0'); px(X + 10, Y + 10, 4, 3, '#c8c0b0'); }
 }
 function person(o, dir) {
@@ -78,6 +82,8 @@ function draw(now) {
  const m = M();
  m.rows.forEach((r, y) => [...r].forEach((ch, x) => tile(ch, x, y, now)));
  m.signs.forEach(sign); m.chests.forEach(chest);
+ if (m.lottery) { const X = m.lottery.x * T, Y = m.lottery.y * T; px(X + 3, Y + 12, 10, 3, '#1a1a1a'); px(X + 3, Y + 5, 10, 8, '#2a2a2a'); px(X + 3, Y + 5, 10, 2, '#3a3a3a'); px(X + 5, Y + 8, 2, 1, '#555'); px(X + 9, Y + 10, 2, 1, '#555'); }
+ const h1 = document.querySelector('h1'), tt = STAGES[m.stage || 1].title; if (h1.textContent != tt) h1.textContent = tt;
  m.npcs.filter(visible).forEach(n => {
   person(n, 'down');
   if (!n.talk && !n.shop && !n.boss && !has(n.id)) { px(n.x * T + 6, n.y * T - 8, 4, 5, '#e8c46a'); px(n.x * T + 7, n.y * T - 10, 2, 1, '#e8c46a'); }
@@ -94,7 +100,8 @@ const blink = cls => { cv.classList.add(cls); setTimeout(() => cv.classList.remo
 // ---- world ----
 const objAt = (x, y) => {
  const m = M();
- return m.npcs.filter(visible).find(n => n.x == x && n.y == y) || m.chests.find(c => c.x == x && c.y == y) || m.signs.find(s => s.x == x && s.y == y);
+ return m.npcs.filter(visible).find(n => n.x == x && n.y == y) || m.chests.find(c => c.x == x && c.y == y) || m.signs.find(s => s.x == x && s.y == y)
+  || (m.lottery && m.lottery.x == x && m.lottery.y == y ? {lottery: true} : undefined);
 };
 setInterval(() => {
  if (mode != 'walk') return;
@@ -114,7 +121,7 @@ function move(d) {
  const m = M(), nx = p.x + dv[d][0], ny = p.y + dv[d][1];
  if (nx < 0 || ny < 0 || nx >= W || ny >= H || SOLID.includes(m.rows[ny][nx]) || objAt(nx, ny)) return;
  const w = m.warps.find(w => w.x == nx && w.y == ny);
- if (w && w.req && !unlocked[w.req]()) return say('Gate', ['The gate is locked. Mrs Appleyard keeps the key. Defeat the four students, then face her at the school door.']);
+ if (w && w.req && !unlocked[w.req]()) return say('Blocked', [w.msg || 'You cannot go that way yet.']);
  p.x = nx; p.y = ny; sfx.step();
  if (w) go(w.to, w.tx, w.ty);
  else if (m.ending && nx == m.ending.x && ny == m.ending.y) ending();
@@ -123,6 +130,7 @@ function act() {
  if (mode != 'walk') return;
  const o = objAt(p.x + dv[p.dir][0], p.y + dv[p.dir][1]); if (!o) return;
  if (o.text && !o.id) return say('Sign', [o.text]);
+ if (o.lottery) return lottery();
  if (o.type) return openChest(o);
  const name = o.name || o.id;
  if (o.shop) return shop();
@@ -245,6 +253,48 @@ function ending() {
   'THE END. You collected ' + save.opened.length + ' chests, defeated ' + save.beaten.length + ' opponents and earned ' + save.xp + ' XP. Walk back down to keep exploring.']);
 }
 
+// ---- stage 2: the draw ----
+function choose(who, prompt, labels, cb) {
+ mode = 'talk';
+ show('<b>' + who + '</b><p>' + prompt + '</p>' + labels.map((l, i) => '<button data-i="' + i + '">' + l + '</button>').join(''));
+ box.querySelectorAll('button').forEach(b => b.onclick = () => { box.style.display = 'none'; mode = 'walk'; cb(+b.dataset.i); });
+}
+function lottery() {
+ if (!has('Summers Square')) return say('Mr Summers', ['"Not yet. Everyone must be quiet and in their place first." (Speak to Mr Summers and answer his questions.)']);
+ say('Mr Summers', ['"Mr Hutchinson, you draw for your family. Take your time, son."'], () =>
+  choose('The Black Box', 'Folded slips of paper. Which do you take?', ['The slip on top', 'A slip from the middle', 'A slip from the bottom'], () =>
+   say('The Black Box', ['You unfold it slowly. A black spot, made with a pencil from the coal company office.',
+    'It would not have mattered which slip you chose. The Hutchinsons were always going to be it.',
+    'Mrs Hutchinson protests: ‘You didn’t give him time enough to take any paper he wanted. It wasn’t fair!’ No one listens.',
+    'Now the family draws, one slip each.'], () =>
+     choose('The Draw', 'Five slips, one for each Hutchinson. Which do you reach for?', ['Bill', 'Bill Jr.', 'Nancy', 'Dave', 'Tessie'], () =>
+      say('The Draw', ['Each of them opens a slip. Four are blank. Tessie holds the one with the black spot.',
+       'The crowd moves in. Mrs Delacroix lifts a stone so large she needs both hands. Someone hands little Davy a few pebbles.',
+       'Tessie’s voice carries across the square: ‘It isn’t fair, it isn’t right.’',
+       'The story ends here. Jackson never tells us what anyone feels, so you have to decide what she is saying.'], reflect)))));
+}
+function reflect() {
+ const q = QUESTIONS.find(x => x.q.startsWith('What is Jackson criticising'));
+ mode = 'talk';
+ show('<b>Final question</b><p>' + q.q + '</p><input id="sa" style="width:100%;padding:8px;font:inherit" autocomplete="off"><button id="go" class="o">Answer</button>');
+ const inp = document.getElementById('sa'); inp.focus();
+ const done = () => { const ok = mark(q, inp.value);
+  show('<b>Final question</b><p>' + (ok ? 'Well said. ' : 'Compare with this: ') + q.a + '</p><button id="a">Finish</button>');
+  document.getElementById('a').onclick = () => { box.style.display = 'none'; mode = 'walk'; if (!save.ended2) { save.ended2 = true; save.xp += 200; store(); }
+   say('Stage 2 complete', ['THE END. You collected ' + save.opened.length + ' chests, defeated ' + save.beaten.length + ' opponents and earned ' + save.xp + ' XP.', 'Use the Stages button to replay Stage 1 or revisit any area.']); }; };
+ document.getElementById('go').onclick = done; inp.onkeydown = e => { if (e.key == 'Enter') done(); e.stopPropagation(); };
+}
+
+// ---- stage menu ----
+function menu() {
+ mode = 'menu';
+ show('<b>APPLEYARD QUEST</b><p>Choose a stage. Progress, items and your journal carry across both.</p>' +
+  '<button data-s="1">Stage 1: Appleyard College (Picnic at Hanging Rock)</button><button data-s="2">Stage 2: The Lottery (Shirley Jackson)</button>' +
+  '<button id="ct">Continue: ' + M().name + '</button>');
+ box.querySelectorAll('button[data-s]').forEach(b => b.onclick = () => { const [id, x, y] = STAGES[b.dataset.s].start; box.style.display = 'none'; mode = 'walk'; go(id, x, y); });
+ document.getElementById('ct').onclick = () => { box.style.display = 'none'; mode = 'walk'; };
+}
+
 // ---- journal ----
 function journal() {
  if (mode == 'journal') { jr.style.display = 'none'; mode = 'walk'; return; }
@@ -264,6 +314,8 @@ function journal() {
 // ---- controls ----
 const syncBar = () => { document.getElementById('bm').textContent = 'Sound: ' + (save.mute ? 'off' : 'on'); document.getElementById('bd').textContent = 'Mode: ' + save.diff[0].toUpperCase() + save.diff.slice(1); };
 document.getElementById('bj').onclick = journal;
+document.getElementById('bs').onclick = () => { if (mode == 'walk') menu(); };
+menu();
 document.getElementById('bm').onclick = () => { save.mute = !save.mute; store(); syncBar(); };
 document.getElementById('bd').onclick = () => { if (mode != 'walk') return; save.diff = DIFFS[(DIFFS.indexOf(save.diff) + 1) % 3]; store(); syncBar(); say('Mode', ['Mode set to ' + save.diff + '. You start battles with ' + maxHearts() + ' hearts.']); };
 syncBar();
