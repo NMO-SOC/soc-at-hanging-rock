@@ -15,3 +15,10 @@ Play: https://nmo-soc.github.io/soc-at-hanging-rock/
 ## Features
 
 Sound (WebAudio, generated in code), battle polish, review and rematch after fainting, items and a shop, a revision journal (press J), roaming townspeople, adaptive questions (missed ones come back) and Easy/Normal/Hard modes. Cheat for testing: type `xyzzyxyz` while walking.
+
+## Stages
+
+- **Stage 1:** Appleyard College (Picnic at Hanging Rock), seven areas ending at the summit.
+- **Stage 2:** The Lottery (Shirley Jackson), four areas that follow the story: the square, the black box, the village road, then the draw and a final question.
+
+Use the Stages button to switch. `build_questions.py` also holds hand-written plot and analysis questions for The Lottery.

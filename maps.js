@@ -1,5 +1,5 @@
 // Pure data so test_maps.mjs can check it. Legend: G grass P path T tree R boulder B wall D door F flower
-// W water b bridge S stone path C cliff U steps H floor K shelf r rug M summit stone
+// Z stone pile  W water b bridge S stone path C cliff U steps H floor K shelf r rug M summit stone
 const vw = (y, xs, to, tx, ty, req) => xs.map((x, i) => ({x, y, to, tx: tx[i], ty, req}));
 const MAPS = {
  grounds: {name:'Appleyard College', rows:[
@@ -14,7 +14,7 @@ const MAPS = {
         {id:'Sara', name:'Sara Waybourne', wander:true, x:6, y:4, c:'#e8e0d0', hair:'#c8a060', talk:['Miranda once told me everything begins and ends at exactly the right time and place.', 'Notice how often the film circles back to time. It is worth a whole paragraph in an essay.']},
         {id:'Tom', name:'The Groundsman', wander:true, x:16, y:6, c:'#6a7a4a', hair:'#777', talk:['Mind the gate. Only the Headmistress holds the key.', 'Stuck in a battle? A hint scroll from a chest narrows the answers down.']}],
   chests:[], signs:[{x:9, y:11, text:'APPLEYARD COLLEGE. Young ladies do not leave the grounds without the Headmistress’s key.'}],
-  warps:[...vw(2, [10, 11], 'hall', [10, 11], 12), ...vw(13, [10, 11], 'road', [10, 11], 1, 'gate')]},
+  warps:[...vw(2, [10, 11], 'hall', [10, 11], 12), ...vw(13, [10, 11], 'road', [10, 11], 1, 'gate').map(w => ({...w, msg:'The gate is locked. Mrs Appleyard keeps the key. Defeat the four students, then face her at the school door.'}))]},
  hall: {name:'The Library', rows:[
   'BBBBBBBBBBBBBBBBBBBB','BKKKKKKKKKKKKKKKKKKB','BHHHHHHHHHHHHHHHHHHB','BHHHHHHHHHHHHHHHHHHB','BHHHrrrrrrrrrrrrHHHB',
   'BHHHrrrrrrrrrrrrHHHB','BHHHHHHHHHHHHHHHHHHB','BKKHHHHHHHHHHHHHHKKB','BHHHHHHHHHHHHHHHHHHB','BHHHHHHHHHHHHHHHHHHB',
@@ -63,6 +63,52 @@ const MAPS = {
   'CCRMMMMMMMMMMMMMMRCC','CCRMMMMMMMMMMMMMMRCC','CCRMMMMMMMMMMMMMMRCC','CCRMMMMMMMMMMMMMMRCC','CCRMMMMMMMMMMMMMMRCC',
   'CCRMMMMMMMMMMMMMMRCC','CCRMMMMMMMMMMMMMMRCC','CCCRMMMMMMMMMMMMRCCC','CCCCCCCCCCMCCCCCCCCC'],
   npcs:[], chests:[], signs:[], ending:{x:10, y:2},
-  warps:[{x:10, y:13, to:'climb', tx:10, ty:1}]}
+  warps:[{x:10, y:13, to:'climb', tx:10, ty:1}]},
+
+ // ---- Stage 2: The Lottery ----
+ sq1: {stage:2, name:'The Square, June 27th', rows:[
+  'TTTTTTTTTTTTTTTTTTTT','TBBBBBBGBBBBBBGBBBBT','TBBBBBBGBBDDBBGBBBBT','TGGGGGGSSSSSSSSGGGGT','TGGGGGGSSSSSSSSGGGGT',
+  'TGGGGGGSSSSSSSSGGGFT','TGGGGGGSSSSSSSSGGGGT','TGGGGGGSSSSSSSSGGGGT','TGGZZGGSSSSSSSSGGZGT','TGGGGGGSSSSSSSSGGGGT',
+  'TGGGGGGSSSSSSSSGGGGT','TGGGGGGGGPPGGGGGGGGT','TGGGGGGGGPPGGGGGGGGT','TTTTTTTTTTPPTTTTTTTT'],
+  npcs:[{id:'Bobby', name:'Bobby Martin', cats:['lottery-plot','lottery-story'], x:4, y:5, c:'#c8a060', hair:'#5a3a1a'},
+        {id:'Harry', name:'Harry Jones', cats:['lottery-plot','lottery-theme'], x:16, y:5, c:'#6a8aa8', hair:'#3a2a1a'},
+        {id:'Dickie', name:'Dickie Delacroix', cats:['lottery-story','lottery-plot'], x:16, y:9, c:'#a86a6a', hair:'#8a6a3a'},
+        {id:'Villager1', name:'A Villager', wander:true, x:4, y:10, c:'#8a8a6a', hair:'#555', talk:['About three hundred of us live here, so the lottery does not take long. Two hours, and everyone is home for noon dinner.', 'The boys always get there first. Watch what they do with the stones.']}],
+  chests:[{id:'s1', x:2, y:10, type:'tip', text:'Jackson opens with sunshine and flowers. A cheerful setting makes later violence hit harder. Name this contrast in your essay.'}],
+  signs:[{x:8, y:11, text:'THE SQUARE. Between the post office and the bank. The lottery begins at ten.'}],
+  warps:[...vw(2, [10, 11], 'box', [10, 11], 12), ...vw(13, [10, 11], 'lroad', [10, 11], 1, 'boys').map(w => ({...w, msg:'The boys are still piling up stones. Speak to Bobby, Harry and Dickie before the road opens.'}))]},
+ box: {stage:2, name:'Mr Summers’s Office', rows:[
+  'BBBBBBBBBBBBBBBBBBBB','BKKKKKKKKKKKKKKKKKKB','BHHHHHHHHHHHHHHHHHHB','BHHHHHHHHHHHHHHHHHHB','BHHHrrrrrrrrrrrrHHHB',
+  'BHHHrrrrrrrrrrrrHHHB','BHHHHHHHHHHHHHHHHHHB','BKKHHHHHHHHHHHHHHKKB','BHHHHHHHHHHHHHHHHHHB','BHHHHHHHHHHHHHHHHHHB',
+  'BHHHHHHHHHHHHHHHHHHB','BHHHHHHHHHHHHHHHHHHB','BHHHHHHHHHHHHHHHHHHB','BBBBBBBBBBDDBBBBBBBB'],
+  npcs:[{id:'Summers (Office)', name:'Mr Summers', cats:['lottery-plot','lottery-theme'], x:6, y:6, c:'#8a6a3a', hair:'#aaa'},
+        {id:'Graves', name:'Mr Graves', cats:['lottery-story','lottery-plot'], x:13, y:6, c:'#3a3a4a', hair:'#666'}],
+  chests:[{id:'bx1', x:2, y:3, type:'heart', text:'a heart container, tucked behind the coal ledgers.'},
+          {id:'bx2', x:17, y:3, type:'tip', text:'The black box is a symbol: shabby and splintered, yet no one will replace it. Tradition is kept because it is old, not because it is good.'}],
+  signs:[{x:10, y:3, text:'THE BLACK BOX. Shabby, stained and patched with pieces of the one before it. Everyone knows it should be replaced. No one will do it.'}],
+  warps:vw(13, [10, 11], 'sq1', [10, 11], 3)},
+ lroad: {stage:2, name:'The Village Road', rows:[
+  'TTTTTTTTTTPPTTTTTTTT','TGGGGGGGGGPPGGGGGGGT','TGGFGGGGGGPPGGGFGGGT','TGGGGGGGGGPPGGGGGGGT','TGGGGGGGGGPPGGGGGGGT',
+  'TGGGGGGGGGPPGGGGGGGT','TGGGGGGGGGPPGGGGGGGT','TTTTTTTTTTPTTTTTTTTT','TGGGGGGGGGPPGGGGGGGT','TGGGGGGGGGPPGGGGGGGT',
+  'TGGFGGGGGGPPGGGGGGGT','TGGGGGGGGGPPGGGGGGGT','TGGGGGGGGGPPGGGGGGGT','TTTTTTTTTTPPTTTTTTTT'],
+  npcs:[{id:'Warner', name:'Old Man Warner', cats:['lottery-plot','lottery-sa'], hp:4, x:10, y:7, c:'#6a5a4a', hair:'#eee', block:true},
+        {id:'Delacroix', name:'Mrs Delacroix', cats:['lottery-theme','lottery-story'], x:14, y:4, c:'#8a5a7a', hair:'#7a5a3a'},
+        {id:'Dunbar', name:'Mrs Dunbar', cats:['technique','vocab'], x:5, y:4, c:'#5a7a6a', hair:'#555'},
+        {id:'AdamsL', name:'Mr Adams', wander:true, x:16, y:10, c:'#7a6a5a', hair:'#444', talk:['They say a village to the north is talking of giving up the lottery.', 'I do not expect it to come to anything. Old Man Warner would not hear of it.']}],
+  chests:[{id:'lc1', x:2, y:10, type:'heart', text:'a heart container, left beside the road.'},
+          {id:'lc2', x:17, y:2, type:'tip', text:'Old Man Warner defends the lottery with proverbs and fear. Ask who benefits from a tradition and who pays for it.'}],
+  signs:[{x:9, y:2, text:'TO THE SQUARE. Everyone attends.'}],
+  warps:[...vw(0, [10, 11], 'sq1', [10, 11], 12), ...vw(13, [10, 11], 'sq2', [10, 11], 1)]},
+ sq2: {stage:2, name:'The Square: The Draw', rows:[
+  'TTTTTTTTTTPPTTTTTTTT','TGGGGGGGGGPPGGGGGGGT','TBBBBBBGSSSSSSSGBBBT','TBBBBBBGSSSSSSSGBBBT','TGGGGGGGSSSSSSSGGGGT',
+  'TGGGGGGGSSSSSSSGGGGT','TGGGGGGGSSSSSSSGGGGT','TGGGGGGGSSSSSSSGGGGT','TGGGGGGGSSSSSSSGGGGT','TGGGGGGGSSSSSSSGGGGT',
+  'TGGGGGGGSSSSSSSGGGGT','TGGGGGGGGGGGGGGGGGGT','TGGGGGGGGGGGGGGGGGGT','TTTTTTTTTTTTTTTTTTTT'],
+  npcs:[{id:'Summers Square', name:'Mr Summers', cats:null, hp:5, x:11, y:5, c:'#8a6a3a', hair:'#aaa'},
+        {id:'Tessie', name:'Tessie Hutchinson', wander:true, x:4, y:7, c:'#d89a9a', hair:'#7a3a2a', talk:['I clean forgot what day it was. Wouldn’t have me leave my dishes in the sink, now?', 'Everyone is smiling and joking. Remember how friendly it all feels.']},
+        {id:'BillH', name:'Bill Hutchinson', wander:true, x:15, y:7, c:'#6a7a9a', hair:'#4a3a2a', talk:['Come on, Tessie, we are all waiting.', 'Funny how nobody wants to go first.']},
+        {id:'MrsGraves', name:'Mrs Graves', wander:true, x:5, y:10, c:'#8a8a9a', hair:'#666', talk:['Everyone in the village is here. It is only a ritual, after all.', 'Some people grumble, but no one stays away.']}],
+  chests:[{id:'d1', x:2, y:11, type:'tip', text:'Jackson never explains or judges. The calm, matter-of-fact tone makes the reader do the moral work. Quote the plain narration and explain the effect.'}],
+  signs:[], lottery:{x:11, y:7},
+  warps:vw(0, [10, 11], 'lroad', [10, 11], 12)}
 };
 if (typeof module !== 'undefined') module.exports = MAPS;

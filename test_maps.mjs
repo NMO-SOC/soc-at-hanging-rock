@@ -2,7 +2,7 @@
 // chests, signs and non-blocking NPCs are solid; "block" NPCs vanish when beaten, so they count as passable.
 import {createRequire} from 'module';
 const MAPS = createRequire(import.meta.url)('./maps.js');
-const SOL = 'TRBWCK';
+const SOL = 'TRBWCKZ';
 let bad = 0;
 const fail = m => { console.log('FAIL', m); bad++; };
 const walk = (m, x, y) => {
@@ -18,7 +18,7 @@ for (const [id, m] of Object.entries(MAPS)) {
     if (!walk(m, w.x, w.y)) fail(id + ' warp tile blocked');
   }
 }
-const seen = new Set(), reach = {}, q = [['grounds', 10, 11]];
+const seen = new Set(), reach = {}, q = [['grounds', 10, 11], ['sq1', 10, 11]];
 while (q.length) {
   const [id, x, y] = q.pop(), k = id + x + ',' + y;
   if (seen.has(k)) continue;
@@ -31,9 +31,10 @@ while (q.length) {
 }
 for (const [id, m] of Object.entries(MAPS)) {
   const next = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => reach[id]?.has((x + dx) + ',' + (y + dy)));
-  for (const o of [...m.npcs, ...(m.chests || []), ...(m.signs || [])]) if (!next(o.x, o.y)) fail(`${id}: nothing reachable beside object at ${o.x},${o.y}`);
+  for (const o of [...m.npcs, ...(m.chests || []), ...(m.signs || []), ...(m.lottery ? [m.lottery] : [])]) if (!next(o.x, o.y)) fail(`${id}: nothing reachable beside object at ${o.x},${o.y}`);
   if (m.ending && !reach[id]?.has(m.ending.x + ',' + m.ending.y)) fail('ending unreachable');
 }
 if (!reach.summit) fail('summit not reachable');
+if (!reach.sq2) fail('stage 2 draw square not reachable');
 console.log(bad ? bad + ' problems' : 'maps ok');
 process.exit(bad ? 1 : 0);
