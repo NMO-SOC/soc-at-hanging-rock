@@ -49,7 +49,7 @@ function chest(c) {
  if (open) { px(X + 2, Y + 3, 12, 4, '#6a3818'); px(X + 4, Y + 5, 8, 2, '#222'); } else { px(X + 2, Y + 3, 12, 4, '#a85a28'); px(X + 7, Y + 7, 2, 3, '#e8c46a'); }
 }
 function sign(s) { const X = s.x * T, Y = s.y * T; px(X + 7, Y + 9, 2, 6, '#6b4a2a'); px(X + 2, Y + 3, 12, 7, '#c89a5a'); px(X + 4, Y + 5, 8, 1, '#6b4a2a'); px(X + 4, Y + 7, 6, 1, '#6b4a2a'); }
-const visible = n => !(n.block && has(n.id));
+const visible = n => !(n.block && (has(n.id) || cheat));
 function draw(now) {
  const m = M();
  m.rows.forEach((r, y) => [...r].forEach((ch, x) => tile(ch, x, y, now)));
