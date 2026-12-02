@@ -19,8 +19,8 @@ const MAP = [
  'TTTTTTTTTTTTTTTTTTTT'];
 const SOLID = 'TRB';
 const NPCS = [
- {n:'Miranda', x:3, y:4, c:'#f4e9c8', hair:'#e8c46a'}, {n:'Marion', x:16, y:4, c:'#e8d8f0', hair:'#3a2a1a'},
- {n:'Irma', x:3, y:9, c:'#f0d0d0', hair:'#a0522d'}, {n:'Edith', x:16, y:9, c:'#d8f0d8', hair:'#7a4a2a'}];
+ {n:'Miranda', cats:['picnic-who'], x:3, y:4, c:'#f4e9c8', hair:'#e8c46a'}, {n:'Marion', cats:['technique','technique-sa'], x:16, y:4, c:'#e8d8f0', hair:'#3a2a1a'},
+ {n:'Irma', cats:['lottery-story','lottery-theme'], x:3, y:9, c:'#f0d0d0', hair:'#a0522d'}, {n:'Edith', cats:['picnic-theme','vocab','technique-sa'], x:16, y:9, c:'#d8f0d8', hair:'#7a4a2a'}];
 const BOSS = {n:'Mrs Appleyard', x:10, y:3, c:'#222', hair:'#bbb', boss:true};
 const save = Object.assign({beaten:[], xp:0}, JSON.parse(localStorage.getItem('appleyard-quest') || '{}'));
 const store = () => localStorage.setItem('appleyard-quest', JSON.stringify(save));
@@ -28,8 +28,6 @@ const p = {x:10, y:11, dir:'up'};
 let mode = 'walk', t0 = 0;
 
 const shuffle = a => a.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
-const ALL = Object.entries(QUOTES).flatMap(([who, qs]) => qs.map(q => ({who, q})));
-const NAMES = Object.keys(QUOTES);
 
 function px(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
 function tile(ch, x, y) {
@@ -70,7 +68,7 @@ function act() {
  const n = at(p.x + dv[p.dir][0], p.y + dv[p.dir][1]); if (!n) return;
  if (n.boss && save.beaten.length < NPCS.length) return say(n.n, ['"Girls who have not mastered their lessons do not see me. Come back when you have spoken to every student."']);
  const done = save.beaten.includes(n.n);
- say(n.n, [n.boss ? '"So you think you know this school. Prove it. Five questions."' : done ? '"You beat me already, but another round never hurt."' : '"Who said that? Let us see how well you have read."'], () => battle(n));
+ say(n.n, [n.boss ? '"So you think you know this school. Prove it. Five questions, on everything."' : done ? '"You beat me already, but another round never hurt."' : '"Let us see how well you have read."'], () => battle(n));
 }
 function show(html) { box.innerHTML = html; box.style.display = 'block'; }
 function say(who, lines, next) {
@@ -82,17 +80,31 @@ function say(who, lines, next) {
  };
  step();
 }
+const pick = n => { const pool = QUESTIONS.filter(q => !n.cats || n.cats.includes(q.cat)); return shuffle(pool).slice(0, n.boss ? 5 : 3); };
+const norm = s => s.toLowerCase().replace(/[^a-z ]/g, '');
+const mark = (q, ans) => { const a = norm(ans); if (q.exact) return q.kw.some(w => a.split(' ').includes(w)); return q.kw.filter(w => a.includes(w)).length >= Math.min(2, q.kw.length); };
 function battle(n) {
- mode = 'battle'; let hp = n.boss ? 5 : 3, me = 4, qs = shuffle(ALL).slice(0, hp);
+ mode = 'battle'; let hp = n.boss ? 5 : 3, me = 4; const qs = pick(n);
+ const hearts = () => '<b>' + n.n + '</b> ' + '♥'.repeat(hp) + ' &nbsp;|&nbsp; You ' + '♥'.repeat(me);
+ const result = (ok, ans) => { if (ok) { hp--; save.xp += 10; } else me--; ask(); };
  const ask = () => {
   if (hp <= 0) return win(n);
-  if (me <= 0) { mode = 'walk'; box.style.display = 'none'; return say('You', ['You are out of strength. Re-read the quote bank and try again.']); }
-  const q = qs[hp - 1], opts = shuffle([q.who, ...shuffle(NAMES.filter(x => x != q.who)).slice(0, 3)]);
-  show('<b>' + n.n + '</b> ' + '♥'.repeat(hp) + ' &nbsp;|&nbsp; You ' + '♥'.repeat(me) + '<p>Who said: ' + q.q + '</p>' +
-   opts.map(o => '<button>' + o + '</button>').join(''));
-  box.querySelectorAll('button').forEach(b => b.onclick = () => {
-   if (b.textContent == q.who) { hp--; save.xp += 10; ask(); } else { me--; say('Wrong', ['It was ' + q.who + '.'], () => { mode = 'battle'; ask(); }); }
-  });
+  if (me <= 0) { mode = 'walk'; box.style.display = 'none'; return say('You', ['You are out of strength. Review the guide and try again.']); }
+  const q = qs[hp - 1];
+  if (q.t == 'mc') {
+   const opts = shuffle([q.a, ...q.o]);
+   show(hearts() + '<p>' + q.q + '</p>' + opts.map(o => '<button>' + o + '</button>').join(''));
+   box.querySelectorAll('button').forEach(b => b.onclick = () => b.textContent == q.a ? result(true) : say('Not quite', ['The answer was: ' + q.a], () => { mode = 'battle'; result(false); }));
+  } else {
+   show(hearts() + '<p>' + q.q + '</p><input id="sa" style="width:100%;padding:8px;font:inherit" autocomplete="off"><button id="go">Answer</button>');
+   const inp = document.getElementById('sa'); inp.focus();
+   const go = () => {
+    const ok = mark(q, inp.value);
+    show(hearts() + '<p>' + (ok ? 'Good answer.' : 'Not quite.') + ' Model answer: ' + q.a + '</p><button id="a">' + (ok ? 'Strike!' : 'Continue') + '</button>' + (ok ? '' : '<button id="b">Mine was right too</button>'));
+    document.getElementById('a').onclick = () => result(ok); const b = document.getElementById('b'); if (b) b.onclick = () => result(true);
+   };
+   document.getElementById('go').onclick = go; inp.onkeydown = e => { if (e.key == 'Enter') go(); e.stopPropagation(); };
+  }
  };
  ask();
 }
@@ -101,6 +113,7 @@ function win(n) {
  say(n.n, [n.boss ? 'You have mastered the quotes of Appleyard College. Next: themes and techniques (coming soon).' : '"Well done. Go and find the others."']);
 }
 addEventListener('keydown', e => {
+ if (e.target.tagName == 'INPUT') return;
  const m = {ArrowUp:'up', w:'up', ArrowDown:'down', s:'down', ArrowLeft:'left', a:'left', ArrowRight:'right', d:'right'}[e.key];
  if (m) { e.preventDefault(); move(m); } else if (e.key == ' ' || (e.key == 'Enter' && mode == 'walk')) { if (mode == 'walk') { e.preventDefault(); act(); } }
 });
