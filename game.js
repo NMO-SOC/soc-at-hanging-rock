@@ -8,7 +8,8 @@ const BASE = {easy: 6, normal: 4, hard: 3}, DIFFS = ['easy', 'normal', 'hard'];
 const ITEMS = {potion: ['Heart potion', 30], hint: ['Hint scroll', 20], skip: ['Skip token', 40]};
 const CATS = {'picnic-who': 'Picnic: who said it', 'picnic-theme': 'Picnic: themes', 'lottery-story': 'Lottery: which story', 'lottery-theme': 'Lottery: themes',
  technique: 'Techniques', 'technique-sa': 'Techniques (in your own words)', vocab: 'Analytical vocabulary',
- 'lottery-plot': 'The Lottery: plot and characters', 'lottery-sa': 'The Lottery: in your own words'};
+ 'lottery-plot': 'The Lottery: plot and characters', 'lottery-sa': 'The Lottery: in your own words',
+ jackson: 'Jackson stories: plot and analysis', 'jackson-sa': 'Jackson stories: in your own words'};
 const save = Object.assign({beaten: [], xp: 0, opened: [], cur: 'grounds', ended: false, items: {potion: 0, hint: 0, skip: 0}, tips: [], learned: {}, wrong: {}, diff: 'normal', mute: false},
  JSON.parse(localStorage.getItem('appleyard-quest') || '{}'));
 if (!MAPS[save.cur]) save.cur = 'grounds';
@@ -92,7 +93,7 @@ function draw(now) {
  if (m.ending) px(m.ending.x * T + 4, m.ending.y * T + 4, 8, 8, 'rgba(255,240,180,' + (0.5 + 0.4 * Math.sin(now / 300)) + ')');
  if (flash > 0) { px(0, 0, W * T, H * T, 'rgba(0,0,0,' + flash + ')'); flash -= 0.08; }
  const i = save.items;
- hud.textContent = m.name + '   ♥' + maxHearts() + '  XP ' + save.xp + '   P' + i.potion + ' H' + i.hint + ' S' + i.skip + (cheat ? '  [CHEAT]' : '');
+ hud.textContent = m.name + '   ♥' + maxHearts() + '  XP ' + save.xp + '   P' + i.potion + ' H' + i.hint + ' S' + i.skip + ((m.stage == 2) ? '  Duels ' + DUELISTS.filter(has).length + '/' + DUELISTS.length : '') + (cheat ? '  [CHEAT]' : '');
  requestAnimationFrame(draw);
 }
 const blink = cls => { cv.classList.add(cls); setTimeout(() => cv.classList.remove(cls), 280); };
@@ -135,6 +136,7 @@ function act() {
  const name = o.name || o.id;
  if (o.shop) return shop();
  if (o.talk) return say(name, o.talk);
+ if (o.duel) return say(name, [has(o.id) ? '"Back for another round? Very well."' : o.intro], () => duel(o));
  if (o.boss && !STUDENTS.every(has)) return say(name, ['"Girls who have not mastered their lessons do not see me. Come back when you have spoken to every student."']);
  const lines = o.boss ? ['"So you think you know this school. Prove it. Five questions, on everything."']
   : o.block ? ['"You cannot pass. Not until you have answered me."'] : has(o.id) ? ['"You beat me already, but another round never hurt."'] : ['"Let us see how well you have read."'];
@@ -234,10 +236,10 @@ function battle(n) {
  };
  ask();
 }
-function faint(n, missed) {
+function faint(n, missed, again = battle) {
  const list = missed.slice(0, 6).map(q => '<li>' + q.q + '<br><b>' + q.a + '</b></li>').join('');
  show('<b>You are out of strength.</b><p>Review what you missed, then try again.</p><ul>' + list + '</ul><button id="re">Rematch</button><button id="lv">Walk away</button>');
- document.getElementById('re').onclick = () => battle(n);
+ document.getElementById('re').onclick = () => again(n);
  document.getElementById('lv').onclick = () => { box.style.display = 'none'; mode = 'walk'; };
 }
 function win(n) {
@@ -252,6 +254,94 @@ function ending() {
   'There is no sign of the girls. You came to prove you knew the story. The Rock does not care.',
   'THE END. You collected ' + save.opened.length + ' chests, defeated ' + save.beaten.length + ' opponents and earned ' + save.xp + ' XP. Walk back down to keep exploring.']);
 }
+
+// ---- duels: story arenas in stage 2 (health, stamina, telegraphed heavy attacks) ----
+const DUELISTS = Object.values(MAPS).flatMap(m => m.npcs.filter(n => n.duel).map(n => n.id));
+const meter = (v, m) => '█'.repeat(Math.max(0, v)) + '░'.repeat(Math.max(0, m - Math.max(0, v))) + ' ' + Math.max(0, v) + '/' + m;
+const duelPool = s => QUESTIONS.filter(q => q.story == s || (q.cat == 'lottery-story' && q.a.includes(s)) || (q.cat == 'lottery-theme' && (q.src || '').includes(s)));
+function duel(n) {
+ if (cheat) return duelWin(n);
+ mode = 'battle';
+ const d = n.duel, name = n.name || n.id, MAXHP = maxHearts() * 2, MAXSP = 5, pool = duelPool(n.story), used = new Set(), missed = [];
+ const atk = Math.max(1, d.atk + (save.diff == 'hard' ? 1 : save.diff == 'easy' ? -1 : 0));
+ let me = MAXHP, sp = MAXSP, hp = d.hp, osp = 0, turn = 0, guard = false, streak = 0;
+ const status = () => '<b>' + name + '</b> HP ' + meter(hp, d.hp) + ' &nbsp;SP ' + meter(osp, 3) + (osp >= 2 ? ' <i>(gathering strength!)</i>' : '') +
+  '<br><b>You</b> HP ' + meter(me, MAXHP) + ' &nbsp;SP ' + meter(sp, MAXSP) + (streak > 1 ? ' &nbsp;Streak x' + streak : '');
+ const nextQ = kind => {
+  const ofKind = () => pool.filter(q => kind == 'sa' ? q.t == 'sa' : q.t == 'mc');
+  let c = ofKind().filter(q => !used.has(q.q));
+  if (!c.length) { used.clear(); c = ofKind(); }
+  if (!c.length) c = pool.filter(q => q.t == 'mc');
+  const weak = c.filter(q => save.wrong[q.q]);
+  return shuffle(weak.length && Math.random() < 0.5 ? weak : c)[0];
+ };
+ const question = (kind, cb) => {
+  const q = nextQ(kind); used.add(q.q); let hinted = false, gone = [];
+  const finish = (ok, free) => {
+   if (ok && !free) { save.xp += 5; save.learned[q.q] = 1; if (save.wrong[q.q] && --save.wrong[q.q] <= 0) delete save.wrong[q.q]; }
+   if (!ok) { streak = 0; missed.push(q); save.wrong[q.q] = (save.wrong[q.q] || 0) + 1; }
+   store(); cb(ok);
+  };
+  const items = () => ['hint', 'skip'].filter(k => save.items[k] > 0 && !(k == 'hint' && save.diff == 'hard'))
+   .map(k => '<button class="it" data-it="' + k + '">' + ITEMS[k][0] + ' (' + save.items[k] + ')</button>').join('');
+  const useItem = k => { save.items[k]--; store(); if (k == 'skip') return finish(true, true); hinted = true; if (q.t == 'mc') gone = shuffle(q.o).slice(0, 2); render(); };
+  const render = () => {
+   if (q.t == 'mc') {
+    const opts = (q.shuf ??= shuffle([q.a, ...q.o])).filter(o => !gone.includes(o));
+    show(status() + '<p>' + q.q + '</p>' + opts.map(o => '<button class="o">' + o + '</button>').join('') + '<div>' + items() + '</div>');
+    box.querySelectorAll('button.o').forEach(b => b.onclick = () => b.textContent == q.a ? finish(true) : (sfx.bad(), say('Not quite', ['The answer was: ' + q.a], () => { mode = 'battle'; finish(false); })));
+   } else {
+    show(status() + '<p>' + q.q + '</p>' + (hinted ? '<p><i>Hint: try using the word "' + q.kw[0] + '…".</i></p>' : '') +
+     '<input id="sa" style="width:100%;padding:8px;font:inherit" autocomplete="off"><button id="go" class="o">Answer</button><div>' + items() + '</div>');
+    const inp = document.getElementById('sa'); inp.focus();
+    const check = () => {
+     const ok = mark(q, inp.value);
+     show(status() + '<p>' + (ok ? 'Good answer.' : 'Not quite.') + ' Model answer: ' + q.a + '</p><button id="a">' + (ok ? 'Strike!' : 'Continue') + '</button>' + (ok ? '' : '<button id="b">Mine was right too</button>'));
+     document.getElementById('a').onclick = () => finish(ok); const b = document.getElementById('b'); if (b) b.onclick = () => finish(true);
+    };
+    document.getElementById('go').onclick = check; inp.onkeydown = e => { if (e.key == 'Enter') check(); e.stopPropagation(); };
+   }
+   box.querySelectorAll('button.it').forEach(b => b.onclick = () => useItem(b.dataset.it));
+  };
+  render();
+ };
+ const enemy = msg => {
+  turn++; osp++;
+  let dmg = atk, mv = d.moves[(turn - 1) % 2];
+  if (osp >= 3) { dmg = atk + 1; mv = d.moves[2]; osp = 0; }
+  let line;
+  if (guard) { line = name + ' uses ' + mv + ', but you block it! (+1 SP)'; sp = Math.min(MAXSP, sp + 1); sfx.ok(); }
+  else { me -= dmg; line = name + ' uses ' + mv + ' (-' + dmg + ' HP).'; sfx.bad(); blink('shake'); }
+  guard = false;
+  if (me <= 0) return duelLose(n, missed);
+  menu(msg + ' ' + line);
+ };
+ const hit = (dmg, msg) => { streak++; if (streak >= 3) dmg++; hp -= dmg; sfx.ok(); blink('hit'); if (hp <= 0) return duelWin(n); enemy(msg + ' (-' + dmg + ' HP).'); };
+ const choose2 = a => {
+  if (a == 'rest') { sp = Math.min(MAXSP, sp + 2); return enemy('You catch your breath (+2 SP).'); }
+  if (a == 'quick') return question('mc', ok => ok ? hit(2, 'Quick Strike lands') : enemy('Your strike misses.'));
+  if (a == 'power') { sp -= 2; return question('sa', ok => ok ? (osp = Math.max(0, osp - 2), hit(5, 'Power Strike lands and staggers them')) : enemy('Your power strike fails.')); }
+  if (a == 'guard') { sp -= 1; return question('mc', ok => { guard = ok; enemy(ok ? 'You raise your guard.' : 'Your guard slips.'); }); }
+ };
+ const menu = msg => {
+  show(status() + '<p>' + (msg || 'Your move.') + '</p>' +
+   '<button class="o" data-a="quick">Quick Strike (free): multiple choice, 2 damage</button>' +
+   '<button class="o" data-a="power"' + (sp < 2 ? ' disabled' : '') + '>Power Strike (2 SP): short answer, 5 damage, drains their stamina</button>' +
+   '<button class="o" data-a="guard"' + (sp < 1 ? ' disabled' : '') + '>Guard (1 SP): answer to block this turn’s attack</button>' +
+   '<button class="o" data-a="rest">Rest: recover 2 SP</button>' +
+   (save.items.potion > 0 ? '<button class="it" data-p="1">Heart potion (' + save.items.potion + '): +2 HP</button>' : ''));
+  box.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => choose2(b.dataset.a));
+  const pb = box.querySelector('button[data-p]'); if (pb) pb.onclick = () => { save.items.potion--; store(); me = Math.min(MAXHP, me + 2); menu('You drink a potion (+2 HP).'); };
+ };
+ menu();
+}
+function duelWin(n) {
+ const first = !has(n.id); if (first) save.beaten.push(n.id); save.xp += first ? 80 : 20; store(); mode = 'walk'; box.style.display = 'none'; sfx.win();
+ const lines = [n.outro];
+ if (first && DUELISTS.every(has) && !save.scholar) { save.scholar = true; save.xp += 300; store(); lines.push('You have beaten every story. Title earned: JACKSON SCHOLAR! (+300 XP)'); }
+ say(n.name || n.id, lines);
+}
+function duelLose(n, missed) { sfx.bad(); faint(n, missed, duel); }
 
 // ---- stage 2: the draw ----
 function choose(who, prompt, labels, cb) {

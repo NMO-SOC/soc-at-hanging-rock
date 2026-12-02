@@ -38,7 +38,9 @@ def themes(f, cat, textq):
         for li in items(body):
             m = re.match(r'(.*?):\s*(.*)', txt(li), re.S)
             q = strip(m.group(2)) if m else ''
-            if 25 < len(q) < 190: mc(cat, textq + '“%s”' % q, txt(h), th)
+            if 25 < len(q) < 190:
+                mc(cat, textq + '“%s”' % q, txt(h), th)
+                Q[-1]['src'] = m.group(1) if m else ''
 themes('p02-thematic-quote-bank.html', 'picnic-theme', 'Which theme in Picnic at Hanging Rock does this quote best support? ')
 themes('p03-quote-banks.html', 'lottery-theme', 'Which theme in The Lottery and Other Stories does this quote best support? ')
 
@@ -93,6 +95,12 @@ xs('What does Old Man Warner’s attitude to change show?', 'He defends traditio
 xs('Why does Tessie protest only after she is chosen?', 'She accepted the lottery until it threatened her, showing how people support cruel customs until they become the victim.', ['selfi', 'until', 'threa', 'hypoc', 'victi', 'fair'])
 xs('What does the detail that the villagers remember the stones but not the ritual suggest?', 'The violence has outlived any meaning the tradition once had; people keep the cruelty without understanding why.', ['viole', 'outli', 'meani', 'ritua', 'tradi', 'empty'])
 xs('What is Jackson criticising in ‘The Lottery’?', 'Blind conformity to tradition, ritual violence and scapegoating, where ordinary people take part without questioning.', ['tradi', 'blind', 'confo', 'viole', 'scape', 'ritua'])
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from jackson_questions import JACKSON
+for key, (mcs, sas) in JACKSON.items():
+    for q, a, o in mcs: Q.append(dict(t='mc', cat='jackson', story=key, q=q, a=a, o=o))
+    for q, a, kw in sas: Q.append(dict(t='sa', cat='jackson-sa', story=key, q=q, a=a, kw=kw))
 
 open('questions.js', 'w', encoding='utf8').write('const QUESTIONS=' + json.dumps(Q, ensure_ascii=False) + ';\n')
 from collections import Counter; print(len(Q), Counter(q['cat'] for q in Q))
