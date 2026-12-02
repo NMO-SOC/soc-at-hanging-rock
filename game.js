@@ -1,5 +1,6 @@
 // Appleyard College quest: tiny top-down RPG, no dependencies. Art and sound are generated in code (no copyrighted assets).
 const T = 16, W = 20, H = 14, cv = document.getElementById('c'), g = cv.getContext('2d');
+const S = cv.width / 320; // internal resolution multiplier: pixel art stays crisp, text renders sharp
 const box = document.getElementById('box'), hud = document.getElementById('hud'), jr = document.getElementById('journal');
 const SOLID = 'TRBWCKZ', STUDENTS = ['Miranda', 'Marion', 'Irma', 'Edith'], WALKABLE = 'GPFHS', BOYS = ['Bobby', 'Harry', 'Dickie'];
 const STAGES = {1: {start: ['grounds', 10, 11], title: 'STAGE 1 · APPLEYARD COLLEGE · ST VALENTINE’S DAY, 1900'},
@@ -209,6 +210,7 @@ function update() {
  }
 }
 function draw(now) {
+ g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = false;
  update();
  const m = M();
  const h1 = document.querySelector('h1'), tt = STAGES[m.stage || 1].title; if (h1.textContent != tt) h1.textContent = tt;
