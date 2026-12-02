@@ -5,7 +5,9 @@ const SOLID = 'TRBWCKZ', STUDENTS = ['Miranda', 'Marion', 'Irma', 'Edith'], WALK
 const STAGES = {1: {start: ['grounds', 10, 11], title: 'STAGE 1 · APPLEYARD COLLEGE · ST VALENTINE’S DAY, 1900'},
  2: {start: ['sq1', 10, 11], title: 'STAGE 2 · THE LOTTERY · JUNE 27TH'}};
 const BASE = {easy: 6, normal: 4, hard: 3}, DIFFS = ['easy', 'normal', 'hard'];
-const ITEMS = {potion: ['Heart potion', 30], hint: ['Hint scroll', 20], skip: ['Skip token', 40]};
+const ITEMS = {potion: ['Heart potion', 30, 'restores 2 HP in a duel'], hint: ['Hint scroll', 20, 'narrows down a question'], skip: ['Skip token', 40, 'passes a question'],
+ tonic: ['Stamina tonic', 35, 'restores 3 SP in a duel'], shield: ['Shield charm', 60, 'blocks one enemy attack in a duel'], sharpen: ['Sharp pencil', 50, 'your next strike deals +2 damage'], revive: ['Revive charm', 120, 'rise again with half HP if you fall in a duel']};
+const UPGRADES = {sp: ['Bigger satchel', '+1 max SP in duels', [120, 240, 360]], hp: ['Padded blazer', '+2 max HP in duels', [150, 300, 450]], power: ['Sharpened nib', '+1 Power Strike damage', [200, 400]]};
 const CATS = {'picnic-who': 'Picnic: who said it', 'picnic-theme': 'Picnic: themes', 'lottery-story': 'Lottery: which story', 'lottery-theme': 'Lottery: themes',
  technique: 'Techniques', 'technique-sa': 'Techniques (in your own words)', vocab: 'Analytical vocabulary',
  'lottery-plot': 'The Lottery: plot and characters', 'lottery-sa': 'The Lottery: in your own words',
@@ -14,13 +16,16 @@ const CATS = {'picnic-who': 'Picnic: who said it', 'picnic-theme': 'Picnic: them
 const KEY = 'appleyard-quest';
 let saveOK = true;
 const loadSave = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return v && typeof v == 'object' && !Array.isArray(v) ? v : {}; } catch (e) { saveOK = false; return {}; } };
-const save = Object.assign({beaten: [], xp: 0, opened: [], cur: 'grounds', ended: false, items: {potion: 0, hint: 0, skip: 0}, tips: [], learned: {}, wrong: {}, diff: 'normal', mute: false}, loadSave());
+const save = Object.assign({beaten: [], xp: 0, opened: [], cur: 'grounds', ended: false, items: {}, tips: [], learned: {}, wrong: {}, stats: {}, flags: {}, visited: {}, claimed: {}, up: {}, diff: 'normal', mute: false}, loadSave());
 ['beaten', 'opened', 'tips'].forEach(k => { if (!Array.isArray(save[k])) save[k] = []; });
-['items', 'learned', 'wrong'].forEach(k => { if (!save[k] || typeof save[k] != 'object') save[k] = {}; });
-['potion', 'hint', 'skip'].forEach(k => { if (!(save.items[k] >= 0)) save.items[k] = 0; });
+['items', 'learned', 'wrong', 'stats', 'flags', 'visited', 'claimed', 'up'].forEach(k => { if (!save[k] || typeof save[k] != 'object' || Array.isArray(save[k])) save[k] = {}; });
+Object.keys(ITEMS).forEach(k => { if (!(save.items[k] >= 0)) save.items[k] = 0; });
+['streak', 'flawless', 'noItem'].forEach(k => { if (!(save.stats[k] >= 0)) save.stats[k] = 0; });
+['sp', 'hp', 'power'].forEach(k => { if (!(save.up[k] >= 0)) save.up[k] = 0; });
 if (!BASE[save.diff]) save.diff = 'normal';
 if (typeof save.xp != 'number' || save.xp < 0) save.xp = 0;
 if (!MAPS[save.cur]) save.cur = 'grounds';
+save.visited[save.cur] = 1;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { saveOK = false; } };
 const has = id => save.beaten.includes(id);
 const unlocked = {gate: () => has('Mrs Appleyard'), boys: () => BOYS.every(has)};
@@ -54,7 +59,8 @@ const shuffle = a => a.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).
 const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 const nb = (x, y) => (M().rows[y] || '')[x] || ' ';
 const hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
-let banner = {text: '', t: 999}, bannerFor = '', B = null;
+let banner = {text: '', t: 999}, bannerFor = '', B = null, qtick = 0;
+const notified = {};
 
 function tile(ch, x, y, now) {
  const X = x * T, Y = y * T, h = hash(x, y), m = M(), inside = m.rows.some(r => r.includes('H'));
@@ -167,7 +173,12 @@ function chest(c, now) {
  else { px(X + 2, Y + 3, 12, 4, '#a85a28'); px(X + 2, Y + 3, 12, 1, '#c27a3a'); px(X + 7, Y + 8, 2, 3, '#ffe14a');
   if (Math.sin(now / 250 + c.x) > 0.6) { px(X + 12, Y + 2, 1, 3, '#fff'); px(X + 11, Y + 3, 3, 1, '#fff'); } }
 }
-function sign(s) { const X = s.x * T, Y = s.y * T; px(X + 3, Y + 14, 10, 2, 'rgba(0,0,0,.2)'); px(X + 7, Y + 9, 2, 6, '#6b4423'); px(X + 2, Y + 2, 12, 8, '#8a5a2b'); px(X + 3, Y + 3, 10, 6, '#d4a868'); px(X + 4, Y + 4, 8, 1, '#6b4423'); px(X + 4, Y + 6, 6, 1, '#6b4423'); }
+function sign(s) { const X = s.x * T, Y = s.y * T; if (s.board) return noticeBoard(X, Y); px(X + 3, Y + 14, 10, 2, 'rgba(0,0,0,.2)'); px(X + 7, Y + 9, 2, 6, '#6b4423'); px(X + 2, Y + 2, 12, 8, '#8a5a2b'); px(X + 3, Y + 3, 10, 6, '#d4a868'); px(X + 4, Y + 4, 8, 1, '#6b4423'); px(X + 4, Y + 6, 6, 1, '#6b4423'); }
+function noticeBoard(X, Y) {
+ px(X + 3, Y + 14, 10, 2, 'rgba(0,0,0,.2)'); px(X + 3, Y + 9, 2, 6, '#6b4423'); px(X + 11, Y + 9, 2, 6, '#6b4423');
+ px(X + 1, Y + 1, 14, 10, '#5a3a1a'); px(X + 2, Y + 2, 12, 8, '#c89a5a'); px(X + 3, Y + 3, 4, 5, '#fffdf4'); px(X + 8, Y + 3, 5, 3, '#f4e9c8'); px(X + 8, Y + 7, 5, 2, '#fffdf4');
+ px(X + 4, Y + 3, 1, 1, '#e03a3a'); px(X + 10, Y + 3, 1, 1, '#e03a3a'); px(X + 4, Y + 5, 2, 1, '#8a8a8a'); px(X + 4, Y + 6, 2, 1, '#8a8a8a');
+}
 const visible = n => !(n.block && (has(n.id) || cheat));
 
 // Pokemon-style battle scene drawn behind the dialogue box. B is set by the battle and duel screens.
@@ -200,7 +211,9 @@ function update() {
 function draw(now) {
  update();
  const m = M();
+ const h1 = document.querySelector('h1'), tt = STAGES[m.stage || 1].title; if (h1.textContent != tt) h1.textContent = tt;
  if (bannerFor != cur) { bannerFor = cur; banner = {text: m.name, t: 0}; }
+ if (++qtick % 90 == 0) { const r = QUESTS.find(q => q.stage == (m.stage || 1) && !save.claimed[q.id] && !notified[q.id] && q.now() >= q.goal); if (r) { notified[r.id] = 1; banner = {text: 'Quest ready: ' + r.title, t: 0}; } }
  m.rows.forEach((r, y) => [...r].forEach((ch, x) => tile(ch, x, y, now)));
  if (m.lottery) { const X = m.lottery.x * T, Y = m.lottery.y * T; px(X + 2, Y + 13, 12, 3, 'rgba(0,0,0,.3)'); px(X + 3, Y + 5, 10, 9, '#2a2a2a'); px(X + 3, Y + 5, 10, 2, '#4a4a4a'); px(X + 5, Y + 8, 2, 1, '#666'); px(X + 9, Y + 11, 2, 1, '#666'); px(X + 3, Y + 5, 1, 9, '#1a1a1a'); }
  const ents = [...m.signs.map(s => ({y: s.y, f: () => sign(s)})), ...m.chests.map(c => ({y: c.y, f: () => chest(c, now)})),
@@ -216,11 +229,12 @@ function draw(now) {
  for (let k = 0; k < hn; k++) heart(4 + (k % 12) * 9, 3 + Math.floor(k / 12) * 7, '#e8344a');
  const cx = 4 + Math.min(hn, 12) * 9 + 6; px(cx, 4, 6, 6, '#ffd23f'); px(cx + 1, 5, 4, 4, '#e8a800'); px(cx + 2, 6, 2, 2, '#ffd23f');
  g.font = 'bold 8px monospace'; g.fillStyle = '#fff'; g.fillText(String(save.xp), cx + 9, 10);
- g.fillStyle = '#ffd0d0'; g.fillText('P' + i.potion, 238, 10); g.fillStyle = '#d0e8ff'; g.fillText('H' + i.hint, 258, 10); g.fillStyle = '#d0ffd0'; g.fillText('S' + i.skip, 278, 10);
- if (m.stage == 2) { g.fillStyle = '#ffe9a8'; g.fillText(DUELISTS.filter(has).length + '/' + DUELISTS.length, 296, 10); }
+ const hudItems = ['P' + i.potion, 'H' + i.hint, 'S' + i.skip, ...[['T', 'tonic'], ['D', 'shield'], ['K', 'sharpen'], ['R', 'revive']].filter(([, k]) => i[k] > 0).map(([c, k]) => c + i[k])];
+ if (m.stage == 2) hudItems.push(DUELISTS.filter(has).length + '/' + DUELISTS.length);
+ g.fillStyle = '#ffe9d0'; g.textAlign = 'right'; g.fillText(hudItems.join(' '), 316, 10); g.textAlign = 'left';
  // area name banner
- if (banner.t < 150) { banner.t++; const k = banner.t < 15 ? banner.t / 15 : banner.t > 130 ? (150 - banner.t) / 20 : 1; const w = m.name.length * 5 + 24; const bx = 160 - w / 2, by = 22 - (1 - k) * 20;
-  px(bx - 2, by - 2, w + 4, 16, '#2a1f14'); px(bx, by, w, 12, '#f4e9c8'); g.fillStyle = '#2a1f14'; g.textAlign = 'center'; g.fillText(m.name, 160, by + 9); g.textAlign = 'left'; }
+ if (banner.t < 150) { banner.t++; const k = banner.t < 15 ? banner.t / 15 : banner.t > 130 ? (150 - banner.t) / 20 : 1; const w = banner.text.length * 5 + 24; const bx = 160 - w / 2, by = 22 - (1 - k) * 20;
+  px(bx - 2, by - 2, w + 4, 16, '#2a1f14'); px(bx, by, w, 12, '#f4e9c8'); g.fillStyle = '#2a1f14'; g.textAlign = 'center'; g.fillText(banner.text, 160, by + 9); g.textAlign = 'left'; }
  if (B && (mode == 'battle' || (mode == 'talk' && B.on))) drawBattle(now);
  if (flash > 0) { g.fillStyle = '#000'; g.beginPath(); g.rect(0, 0, W * T, H * T); g.arc(160, 112, Math.max(0, (1 - flash)) * 200, 0, 6.2832, true); g.fill('evenodd'); flash -= 0.07; }
  document.getElementById('wrap').classList.toggle('battle', !!(B && (mode == 'battle' || (mode == 'talk' && B.on))));
@@ -248,7 +262,7 @@ setInterval(() => {
  });
 }, 700);
 const dv = {up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]};
-function go(to, tx, ty) { cur = to; p.x = tx; p.y = ty; p.ox = p.oy = 0; save.cur = cur; save.x = tx; save.y = ty; store(); flash = 1; sfx.warp(); }
+function go(to, tx, ty) { save.visited[to] = 1; cur = to; p.x = tx; p.y = ty; p.ox = p.oy = 0; save.cur = cur; save.x = tx; save.y = ty; store(); flash = 1; sfx.warp(); }
 function move(d) {
  if (mode != 'walk') return; p.dir = d;
  const m = M(), nx = p.x + dv[d][0], ny = p.y + dv[d][1];
@@ -263,12 +277,14 @@ function act() {
  if (mode != 'walk') return;
  const o = objAt(p.x + dv[p.dir][0], p.y + dv[p.dir][1]); if (!o) return;
  if (o.c) o.dir = {up: 'down', down: 'up', left: 'right', right: 'left'}[p.dir];
+ if (o.board) return board(M().stage || 1);
  if (o.text && !o.id) return say('Sign', [o.text]);
  if (o.lottery) return lottery();
  if (o.type) return openChest(o);
  const name = o.name || o.id;
- if (o.shop) return shop();
- if (o.talk) return say(name, o.talk);
+ if (o.shop) return shop(name);
+ if (o.take && save.flags[o.take.need] && !save.flags[o.take.set]) { save.flags[o.take.set] = 1; store(); return say(name, [o.take.line]); }
+ if (o.talk) { const ls = [...o.talk]; if (o.give && !save.flags[o.give]) { save.flags[o.give] = 1; store(); ls.push(o.giveLine); } return say(name, ls); }
  if (o.duel) return say(name, [has(o.id) ? '"Back for another round? Very well."' : o.intro], () => duel(o));
  if (o.boss && !STUDENTS.every(has)) return say(name, ['"Girls who have not mastered their lessons do not see me. Come back when you have spoken to every student."']);
  const lines = o.boss ? ['"So you think you know this school. Prove it. Five questions, on everything."']
@@ -303,15 +319,39 @@ function say(who, lines, next) {
  };
  step();
 }
-function shop() {
+function shop(who = 'The Librarian') {
  mode = 'talk';
  const render = msg => {
-  show('<b>The Librarian</b><p>' + (msg || 'Study points buy useful things. You have ' + save.xp + ' XP.') + '</p>' +
-   Object.entries(ITEMS).map(([k, [n, c]]) => '<button data-k="' + k + '">' + n + ' – ' + c + ' XP (you have ' + save.items[k] + ')</button>').join('') + '<button id="lv">Leave</button>');
+  show('<b>' + who + '</b><p>' + (msg || 'Study points buy useful things. You have ' + save.xp + ' XP.') + '</p>' +
+   Object.entries(ITEMS).map(([k, [n, c, d]]) => '<button data-k="' + k + '">' + n + ' – ' + c + ' XP: ' + d + ' (you have ' + save.items[k] + ')</button>').join('') +
+   Object.entries(UPGRADES).map(([k, [n, d, costs]]) => { const lv = save.up[k]; return lv >= costs.length ? '<button disabled>' + n + ': ' + d + ' (maxed)</button>' : '<button data-u="' + k + '">' + n + ' – ' + costs[lv] + ' XP: ' + d + ' (level ' + lv + '/' + costs.length + ')</button>'; }).join('') +
+   '<button id="lv">Leave</button>');
   box.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => {
    const k = b.dataset.k, c = ITEMS[k][1];
    if (save.xp < c) return render('Not enough XP for that.');
-   save.xp -= c; save.items[k]++; store(); sfx.chest(); render('Bought a ' + ITEMS[k][0].toLowerCase() + '.');
+   save.xp -= c; save.items[k]++; store(); sfx.chest(); render('Bought: ' + ITEMS[k][0] + '.');
+  });
+  box.querySelectorAll('button[data-u]').forEach(b => b.onclick = () => {
+   const k = b.dataset.u, c = UPGRADES[k][2][save.up[k]];
+   if (save.xp < c) return render('Not enough XP for that.');
+   save.xp -= c; save.up[k]++; store(); sfx.chest(); render('Upgraded: ' + UPGRADES[k][0] + '.');
+  });
+  document.getElementById('lv').onclick = () => { box.style.display = 'none'; mode = 'walk'; };
+ };
+ render();
+}
+function board(stage) {
+ mode = 'talk';
+ const rt = r => [r.xp ? r.xp + ' XP' : '', ...Object.entries(r.items || {}).map(([k, n]) => n + ' x ' + ITEMS[k][0])].filter(Boolean).join(', ');
+ const render = msg => {
+  const list = QUESTS.filter(q => q.stage == stage);
+  show('<b>Notice board: side quests</b><p>' + (msg || 'Finish quests for XP and items to spend in the shop.') + '</p>' + list.map(q => {
+   const now = Math.min(q.goal, q.now()), done = now >= q.goal, cl = save.claimed[q.id];
+   return '<p><b>' + q.title + '</b> ' + (cl ? '(claimed)' : now + '/' + q.goal) + '<br>' + q.desc + ' Reward: ' + rt(q.reward) + '</p>' + (done && !cl ? '<button data-q="' + q.id + '">Claim: ' + q.title + '</button>' : '');
+  }).join('') + '<button id="lv">Close</button>');
+  box.querySelectorAll('button[data-q]').forEach(b => b.onclick = () => {
+   const q = QUESTS.find(x => x.id == b.dataset.q); save.claimed[q.id] = 1; save.xp += q.reward.xp || 0;
+   Object.entries(q.reward.items || {}).forEach(([k, n]) => save.items[k] += n); store(); sfx.chest(); render('Claimed: ' + q.title + '!');
   });
   document.getElementById('lv').onclick = () => { box.style.display = 'none'; mode = 'walk'; };
  };
@@ -335,7 +375,7 @@ function battle(n) {
  const bar = () => ['potion', 'hint', 'skip'].filter(k => save.items[k] > 0 && !(k == 'hint' && save.diff == 'hard'))
   .map(k => '<button class="it" data-it="' + k + '">' + ITEMS[k][0] + ' (' + save.items[k] + ')</button>').join('');
  const right = (q, free) => {
-  sfx.ok(); blink('hit'); hp--; streak++; if (!free) { save.xp += 10 + (streak >= 3 ? 5 : 0); save.learned[q.q] = 1; if (save.wrong[q.q] && --save.wrong[q.q] <= 0) delete save.wrong[q.q]; } store(); hinted = false; gone = []; ask();
+  sfx.ok(); blink('hit'); hp--; streak++; save.stats.streak = Math.max(save.stats.streak, streak); if (!free) { save.xp += 10 + (streak >= 3 ? 5 : 0); save.learned[q.q] = 1; if (save.wrong[q.q] && --save.wrong[q.q] <= 0) delete save.wrong[q.q]; } store(); hinted = false; gone = []; ask();
  };
  const wrong = q => { sfx.bad(); blink('shake'); me--; streak = 0; missed.push(q); save.wrong[q.q] = (save.wrong[q.q] || 0) + 1; store(); hinted = false; gone = []; };
  const useItem = (k, q) => {
@@ -398,11 +438,11 @@ const duelPool = s => QUESTIONS.filter(q => q.story == s || (q.cat == 'lottery-s
 function duel(n) {
  if (cheat) return duelWin(n);
  mode = 'battle';
- const d = n.duel, name = n.name || n.id, MAXHP = maxHearts() * 2, MAXSP = 5, pool = duelPool(n.story), used = new Set(), missed = [];
+ const d = n.duel, name = n.name || n.id, MAXHP = maxHearts() * 2 + 2 * save.up.hp, MAXSP = 5 + save.up.sp, POW = 5 + save.up.power, pool = duelPool(n.story), used = new Set(), missed = [];
  const atk = Math.max(1, d.atk + (save.diff == 'hard' ? 1 : save.diff == 'easy' ? -1 : 0));
- let me = MAXHP, sp = MAXSP, hp = d.hp, osp = 0, turn = 0, guard = false, streak = 0;
+ let me = MAXHP, sp = MAXSP, hp = d.hp, osp = 0, turn = 0, guard = false, streak = 0, shield = false, sharp = false, tookDmg = false, usedItem = false;
  const status = () => (B = {on: true, o: n, name, hp, hm: d.hp, me, mm: MAXHP, sp, spm: MAXSP, osp, ospm: 3}) && '<b>' + name + '</b> HP ' + meter(hp, d.hp) + ' &nbsp;SP ' + meter(osp, 3) + (osp >= 2 ? ' <i>(gathering strength!)</i>' : '') +
-  '<br><b>You</b> HP ' + meter(me, MAXHP) + ' &nbsp;SP ' + meter(sp, MAXSP) + (streak > 1 ? ' &nbsp;Streak x' + streak : '');
+  '<br><b>You</b> HP ' + meter(me, MAXHP) + ' &nbsp;SP ' + meter(sp, MAXSP) + (streak > 1 ? ' &nbsp;Streak x' + streak : '') + (shield ? ' &nbsp;[shield]' : '') + (sharp ? ' &nbsp;[sharp]' : '');
  const nextQ = kind => {
   const ofKind = () => pool.filter(q => kind == 'sa' ? q.t == 'sa' : q.t == 'mc');
   let c = ofKind().filter(q => !used.has(q.q));
@@ -420,7 +460,7 @@ function duel(n) {
   };
   const items = () => ['hint', 'skip'].filter(k => save.items[k] > 0 && !(k == 'hint' && save.diff == 'hard'))
    .map(k => '<button class="it" data-it="' + k + '">' + ITEMS[k][0] + ' (' + save.items[k] + ')</button>').join('');
-  const useItem = k => { save.items[k]--; store(); if (k == 'skip') return finish(true, true); hinted = true; if (q.t == 'mc') gone = shuffle(q.o).slice(0, 2); render(); };
+  const useItem = k => { save.items[k]--; usedItem = true; store(); if (k == 'skip') return finish(true, true); hinted = true; if (q.t == 'mc') gone = shuffle(q.o).slice(0, 2); render(); };
   const render = () => {
    if (q.t == 'mc') {
     const opts = (q.shuf ??= shuffle([q.a, ...q.o])).filter(o => !gone.includes(o));
@@ -447,32 +487,43 @@ function duel(n) {
   if (osp >= 3) { dmg = atk + 1; mv = d.moves[2]; osp = 0; }
   let line;
   if (guard) { line = name + ' uses ' + mv + ', but you block it! (+1 SP)'; sp = Math.min(MAXSP, sp + 1); sfx.ok(); }
-  else { me -= dmg; line = name + ' uses ' + mv + ' (-' + dmg + ' HP).'; sfx.bad(); blink('shake'); }
+  else if (shield) { shield = false; line = name + ' uses ' + mv + ', but your shield charm absorbs it!'; sfx.ok(); }
+  else { me -= dmg; tookDmg = true; line = name + ' uses ' + mv + ' (-' + dmg + ' HP).'; sfx.bad(); blink('shake'); }
   guard = false;
+  if (me <= 0 && save.items.revive > 0) { save.items.revive--; usedItem = true; store(); me = Math.ceil(MAXHP / 2); line += ' Your revive charm shatters and you rise again!'; }
   if (me <= 0) return duelLose(n, missed);
   menu(msg + ' ' + line);
  };
- const hit = (dmg, msg) => { streak++; if (streak >= 3) dmg++; hp -= dmg; sfx.ok(); blink('hit'); if (hp <= 0) return duelWin(n); enemy(msg + ' (-' + dmg + ' HP).'); };
+ const hit = (dmg, msg) => { streak++; save.stats.streak = Math.max(save.stats.streak, streak); if (streak >= 3) dmg++; if (sharp) { dmg += 2; sharp = false; } hp -= dmg; sfx.ok(); blink('hit'); if (hp <= 0) return duelWin(n, {flawless: !tookDmg, noItem: !usedItem}); enemy(msg + ' (-' + dmg + ' HP).'); };
  const choose2 = a => {
   if (a == 'rest') { sp = Math.min(MAXSP, sp + 2); return enemy('You catch your breath (+2 SP).'); }
   if (a == 'quick') return question('mc', ok => ok ? hit(2, 'Quick Strike lands') : enemy('Your strike misses.'));
-  if (a == 'power') { sp -= 2; return question('sa', ok => ok ? (osp = Math.max(0, osp - 2), hit(5, 'Power Strike lands and staggers them')) : enemy('Your power strike fails.')); }
+  if (a == 'power') { sp -= 2; return question('sa', ok => ok ? (osp = Math.max(0, osp - 2), hit(POW, 'Power Strike lands and staggers them')) : enemy('Your power strike fails.')); }
   if (a == 'guard') { sp -= 1; return question('mc', ok => { guard = ok; enemy(ok ? 'You raise your guard.' : 'Your guard slips.'); }); }
+ };
+ const useMenuItem = k => {
+  if (k == 'shield' && shield) return menu('Your shield charm is already active.');
+  if (k == 'sharpen' && sharp) return menu('Your pencil is already sharpened.');
+  save.items[k]--; usedItem = true; store();
+  if (k == 'potion') { me = Math.min(MAXHP, me + 2); return menu('You drink a potion (+2 HP).'); }
+  if (k == 'tonic') { sp = Math.min(MAXSP, sp + 3); return menu('You drink a tonic (+3 SP).'); }
+  if (k == 'shield') { shield = true; return menu('A shield charm glows around you.'); }
+  sharp = true; menu('Your next strike will deal +2 damage.');
  };
  const menu = msg => {
   show(status() + '<p>' + (msg || 'Your move.') + '</p>' +
    '<button class="o" data-a="quick">Quick Strike (free): multiple choice, 2 damage</button>' +
-   '<button class="o" data-a="power"' + (sp < 2 ? ' disabled' : '') + '>Power Strike (2 SP): short answer, 5 damage, drains their stamina</button>' +
+   '<button class="o" data-a="power"' + (sp < 2 ? ' disabled' : '') + '>Power Strike (2 SP): short answer, ' + POW + ' damage, drains their stamina</button>' +
    '<button class="o" data-a="guard"' + (sp < 1 ? ' disabled' : '') + '>Guard (1 SP): answer to block this turn’s attack</button>' +
    '<button class="o" data-a="rest">Rest: recover 2 SP</button>' +
-   (save.items.potion > 0 ? '<button class="it" data-p="1">Heart potion (' + save.items.potion + '): +2 HP</button>' : ''));
+   ['potion', 'tonic', 'shield', 'sharpen'].filter(k => save.items[k] > 0).map(k => '<button class="it" data-u="' + k + '">' + ITEMS[k][0] + ' (' + save.items[k] + '): ' + ITEMS[k][2] + '</button>').join(''));
   box.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => choose2(b.dataset.a));
-  const pb = box.querySelector('button[data-p]'); if (pb) pb.onclick = () => { save.items.potion--; store(); me = Math.min(MAXHP, me + 2); menu('You drink a potion (+2 HP).'); };
+  box.querySelectorAll('button[data-u]').forEach(b => b.onclick = () => useMenuItem(b.dataset.u));
  };
  menu();
 }
-function duelWin(n) {
- B = null; const first = !has(n.id); if (first) save.beaten.push(n.id); save.xp += first ? 80 : 20; store(); mode = 'walk'; box.style.display = 'none'; sfx.win();
+function duelWin(n, flags = {}) {
+ B = null; if (flags.flawless) save.stats.flawless++; if (flags.noItem) save.stats.noItem++; const first = !has(n.id); if (first) save.beaten.push(n.id); save.xp += first ? 80 : 20; store(); mode = 'walk'; box.style.display = 'none'; sfx.win();
  const lines = [n.outro];
  if (first && DUELISTS.every(has) && !save.scholar) { save.scholar = true; save.xp += 300; store(); lines.push('You have beaten every story. Title earned: JACKSON SCHOLAR! (+300 XP)'); }
  say(n.name || n.id, lines);
