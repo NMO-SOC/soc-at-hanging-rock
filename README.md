@@ -26,3 +26,7 @@ Use the Stages button to switch. `build_questions.py` also holds hand-written pl
 ## Story duels
 
 Stage 2 has a hub, The Story Row, reached from the east side of the square. Each of the eleven other Jackson stories has a door and a duel arena. Duels use health and stamina: Quick Strike (free, multiple choice), Power Strike (2 SP, short answer, staggers the enemy), Guard (1 SP) and Rest. Enemies telegraph a heavy attack every third turn. Questions come from `jackson_questions.py` plus the quote and theme banks. Beat all eleven for the Jackson Scholar title.
+
+## Tests
+
+`node test_maps.mjs` (every area and warp reachable) and `node test_questions.mjs` (question bank sanity). Saving never crashes the game: blocked or corrupt storage falls back to memory-only play with a notice.
