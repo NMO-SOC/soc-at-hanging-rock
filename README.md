@@ -30,3 +30,7 @@ Stage 2 has a hub, The Story Row, reached from the east side of the square. Each
 ## Tests
 
 `node test_maps.mjs` (every area and warp reachable) and `node test_questions.mjs` (question bank sanity). Saving never crashes the game: blocked or corrupt storage falls back to memory-only play with a notice.
+
+## Side quests and the shop
+
+Notice boards (Stage 1 grounds, Stage 2 square and Story Row) list side quests defined in `quests.js`: counting goals, fetch quests that NPCs hand out, and challenge quests such as a flawless duel. Rewards are XP and items. Shops (The Librarian, The Stationer) sell consumables (heart potion, stamina tonic, shield charm, sharp pencil, revive charm, hint, skip) and permanent upgrades (satchel +SP, blazer +HP, nib +Power damage). All progress is stored in the browser.

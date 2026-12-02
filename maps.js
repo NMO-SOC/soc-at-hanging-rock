@@ -11,9 +11,9 @@ const MAPS = {
         {id:'Irma', cats:['lottery-story','lottery-theme'], x:3, y:9, c:'#f0d0d0', hair:'#a0522d'},
         {id:'Edith', cats:['picnic-theme','vocab','technique-sa'], x:16, y:9, c:'#d8f0d8', hair:'#7a4a2a'},
         {id:'Mrs Appleyard', boss:true, x:10, y:3, c:'#222', hair:'#bbb'},
-        {id:'Sara', name:'Sara Waybourne', wander:true, x:6, y:4, c:'#e8e0d0', hair:'#c8a060', talk:['Miranda once told me everything begins and ends at exactly the right time and place.', 'Notice how often the film circles back to time. It is worth a whole paragraph in an essay.']},
-        {id:'Tom', name:'The Groundsman', wander:true, x:16, y:6, c:'#6a7a4a', hair:'#777', talk:['Mind the gate. Only the Headmistress holds the key.', 'Stuck in a battle? A hint scroll from a chest narrows the answers down.']}],
-  chests:[], signs:[{x:9, y:11, text:'APPLEYARD COLLEGE. Young ladies do not leave the grounds without the Headmistress’s key.'}],
+        {id:'Sara', name:'Sara Waybourne', wander:true, x:6, y:4, c:'#e8e0d0', hair:'#c8a060', talk:['Miranda once told me everything begins and ends at exactly the right time and place.', 'Notice how often the film circles back to time. It is worth a whole paragraph in an essay.'], give:'note1', giveLine:'Oh, would you do me a favour? Take this note to the Groundsman. He is usually near the east path. (Quest: A Note for the Groundsman)'},
+        {id:'Tom', name:'The Groundsman', wander:true, x:16, y:6, c:'#6a7a4a', hair:'#777', talk:['Mind the gate. Only the Headmistress holds the key.', 'Stuck in a battle? A hint scroll from a chest narrows the answers down.'], take:{need:'note1', set:'note1done', line:'A note from Miss Waybourne? Thank you. Tell her the roses are fine. (Quest complete: claim your reward at the notice board.)'}}],
+  chests:[], signs:[{x:9, y:11, text:'APPLEYARD COLLEGE. Young ladies do not leave the grounds without the Headmistress’s key.'}, {x:13, y:11, board:true, text:'NOTICE BOARD'}],
   warps:[...vw(2, [10, 11], 'hall', [10, 11], 12), ...vw(13, [10, 11], 'road', [10, 11], 1, 'gate').map(w => ({...w, msg:'The gate is locked. Mrs Appleyard keeps the key. Defeat the four students, then face her at the school door.'}))]},
  hall: {name:'The Library', rows:[
   'BBBBBBBBBBBBBBBBBBBB','BKKKKKKKKKKKKKKKKKKB','BHHHHHHHHHHHHHHHHHHB','BHHHHHHHHHHHHHHHHHHB','BHHHrrrrrrrrrrrrHHHB',
@@ -73,9 +73,9 @@ const MAPS = {
   npcs:[{id:'Bobby', name:'Bobby Martin', cats:['lottery-plot','lottery-story'], x:4, y:5, c:'#c8a060', hair:'#5a3a1a'},
         {id:'Harry', name:'Harry Jones', cats:['lottery-plot','lottery-theme'], x:16, y:5, c:'#6a8aa8', hair:'#3a2a1a'},
         {id:'Dickie', name:'Dickie Delacroix', cats:['lottery-story','lottery-plot'], x:16, y:9, c:'#a86a6a', hair:'#8a6a3a'},
-        {id:'Villager1', name:'A Villager', wander:true, x:4, y:10, c:'#8a8a6a', hair:'#555', talk:['About three hundred of us live here, so the lottery does not take long. Two hours, and everyone is home for noon dinner.', 'The boys always get there first. Watch what they do with the stones.']}],
+        {id:'Villager1', name:'A Villager', wander:true, x:4, y:10, c:'#8a8a6a', hair:'#555', talk:['About three hundred of us live here, so the lottery does not take long. Two hours, and everyone is home for noon dinner.', 'The boys always get there first. Watch what they do with the stones.'], give:'letter1', giveLine:'Would you take this letter to Mr Graves, the postmaster? He is on the Story Row, east of the square. (Quest: Letters for the Postmaster)'}],
   chests:[{id:'s1', x:2, y:10, type:'tip', text:'Jackson opens with sunshine and flowers. A cheerful setting makes later violence hit harder. Name this contrast in your essay.'}],
-  signs:[{x:8, y:11, text:'THE SQUARE. Between the post office and the bank. The lottery begins at ten.'}],
+  signs:[{x:8, y:11, text:'THE SQUARE. Between the post office and the bank. The lottery begins at ten.'}, {x:12, y:11, board:true, text:'NOTICE BOARD'}],
   warps:[...[11, 12].map(y => ({x:19, y, to:'lhub', tx:1, ty:y})), ...vw(2, [10, 11], 'box', [10, 11], 12), ...vw(13, [10, 11], 'lroad', [10, 11], 1, 'boys').map(w => ({...w, msg:'The boys are still piling up stones. Speak to Bobby, Harry and Dickie before the road opens.'}))]},
  box: {stage:2, name:'Mr Summers’s Office', rows:[
   'BBBBBBBBBBBBBBBBBBBB','BKKKKKKKKKKKKKKKKKKB','BHHHHHHHHHHHHHHHHHHB','BHHHHHHHHHHHHHHHHHHB','BHHHrrrrrrrrrrrrHHHB',
@@ -114,9 +114,10 @@ const MAPS = {
   'TTTTTTTTTTTTTTTTTTTT','TBBBBBBBBBBBBBBBBBBT','TBDBBDBBDBBDBBDBBDBT','TSSSSSSSSSSSSSSSSSST','TGGGGGGGGPPGGGGGGGGT',
   'TGGGGGGGGPPGGGGGGGGT','TBBBBBBBBBBBBBBBGGGT','TBDBBDBBDBBDBBDBGGGT','TSSSSSSSSSSSSSSSSSST','TGGGGGGGGPPGGGGGGGGT',
   'TGGFGGGGGPPGGGFGGGGT','PGGGGGGGGPPGGGGGGGGT','PGGGGGGGGPPGGGGGGGGT','TTTTTTTTTTTTTTTTTTTT'],
-  npcs:[{id:'Postmaster', name:'Mr Graves (Postmaster)', wander:true, x:4, y:10, c:'#3a3a4a', hair:'#666', talk:['Each door on this row is one of Shirley Jackson’s stories. Step inside to duel one of its characters.', 'Duels use Health and Stamina. A quick strike is free, a power strike costs stamina, guarding blocks the next hit, and resting restores stamina. Watch for the enemy gathering strength.']}],
+  npcs:[{id:'Postmaster', name:'Mr Graves (Postmaster)', wander:true, x:4, y:10, c:'#3a3a4a', hair:'#666', talk:['Each door on this row is one of Shirley Jackson’s stories. Step inside to duel one of its characters.', 'Duels use Health and Stamina. A quick strike is free, a power strike costs stamina, guarding blocks the next hit, and resting restores stamina. Watch for the enemy gathering strength.'], take:{need:'letter1', set:'letter1done', line:'A letter for me? Thank you, that has been waiting a while. (Quest complete: claim your reward at the notice board.)'}},
+        {id:'Stationer', name:'The Stationer', shop:true, x:6, y:12, c:'#6a4a8a', hair:'#555'}],
   chests:[{id:'lh1', x:17, y:10, type:'heart', text:'a heart container, left in a pigeonhole.'}, {id:'lh2', x:2, y:12, type:'item', item:'potion', text:'a heart potion. It restores health in a duel.'}],
-  signs:[{x:8, y:10, text:'THE STORY ROW. Eleven stories, eleven doors. Win a duel at each to earn the title Jackson Scholar.'}],
+  signs:[{x:8, y:10, text:'THE STORY ROW. Eleven stories, eleven doors. Win a duel at each to earn the title Jackson Scholar.'}, {x:12, y:10, board:true, text:'NOTICE BOARD'}],
   warps:[...[11, 12].map(y => ({x:0, y, to:'sq1', tx:18, ty:y}))]}
 };
 
