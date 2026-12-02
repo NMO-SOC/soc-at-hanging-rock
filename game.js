@@ -10,10 +10,18 @@ const CATS = {'picnic-who': 'Picnic: who said it', 'picnic-theme': 'Picnic: them
  technique: 'Techniques', 'technique-sa': 'Techniques (in your own words)', vocab: 'Analytical vocabulary',
  'lottery-plot': 'The Lottery: plot and characters', 'lottery-sa': 'The Lottery: in your own words',
  jackson: 'Jackson stories: plot and analysis', 'jackson-sa': 'Jackson stories: in your own words'};
-const save = Object.assign({beaten: [], xp: 0, opened: [], cur: 'grounds', ended: false, items: {potion: 0, hint: 0, skip: 0}, tips: [], learned: {}, wrong: {}, diff: 'normal', mute: false},
- JSON.parse(localStorage.getItem('appleyard-quest') || '{}'));
+// Saving must never crash the game: storage can be blocked (private mode, locked-down school browsers) or hold a corrupt save.
+const KEY = 'appleyard-quest';
+let saveOK = true;
+const loadSave = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return v && typeof v == 'object' && !Array.isArray(v) ? v : {}; } catch (e) { saveOK = false; return {}; } };
+const save = Object.assign({beaten: [], xp: 0, opened: [], cur: 'grounds', ended: false, items: {potion: 0, hint: 0, skip: 0}, tips: [], learned: {}, wrong: {}, diff: 'normal', mute: false}, loadSave());
+['beaten', 'opened', 'tips'].forEach(k => { if (!Array.isArray(save[k])) save[k] = []; });
+['items', 'learned', 'wrong'].forEach(k => { if (!save[k] || typeof save[k] != 'object') save[k] = {}; });
+['potion', 'hint', 'skip'].forEach(k => { if (!(save.items[k] >= 0)) save.items[k] = 0; });
+if (!BASE[save.diff]) save.diff = 'normal';
+if (typeof save.xp != 'number' || save.xp < 0) save.xp = 0;
 if (!MAPS[save.cur]) save.cur = 'grounds';
-const store = () => localStorage.setItem('appleyard-quest', JSON.stringify(save));
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { saveOK = false; } };
 const has = id => save.beaten.includes(id);
 const unlocked = {gate: () => has('Mrs Appleyard'), boys: () => BOYS.every(has)};
 const MAPS_CHESTS = {}; Object.values(MAPS).forEach(m => (m.chests || []).forEach(c => MAPS_CHESTS[c.id] = c));
@@ -93,7 +101,7 @@ function draw(now) {
  if (m.ending) px(m.ending.x * T + 4, m.ending.y * T + 4, 8, 8, 'rgba(255,240,180,' + (0.5 + 0.4 * Math.sin(now / 300)) + ')');
  if (flash > 0) { px(0, 0, W * T, H * T, 'rgba(0,0,0,' + flash + ')'); flash -= 0.08; }
  const i = save.items;
- hud.textContent = m.name + '   ♥' + maxHearts() + '  XP ' + save.xp + '   P' + i.potion + ' H' + i.hint + ' S' + i.skip + ((m.stage == 2) ? '  Duels ' + DUELISTS.filter(has).length + '/' + DUELISTS.length : '') + (cheat ? '  [CHEAT]' : '');
+ hud.textContent = m.name + '   ♥' + maxHearts() + '  XP ' + save.xp + '   P' + i.potion + ' H' + i.hint + ' S' + i.skip + ((m.stage == 2) ? '  Duels ' + DUELISTS.filter(has).length + '/' + DUELISTS.length : '') + (cheat ? '  [CHEAT]' : '') + (saveOK ? '' : '  (progress not being saved)');
  requestAnimationFrame(draw);
 }
 const blink = cls => { cv.classList.add(cls); setTimeout(() => cv.classList.remove(cls), 280); };
@@ -243,12 +251,12 @@ function faint(n, missed, again = battle) {
  document.getElementById('lv').onclick = () => { box.style.display = 'none'; mode = 'walk'; };
 }
 function win(n) {
- if (!has(n.id)) save.beaten.push(n.id); save.xp += 50; store(); mode = 'walk'; box.style.display = 'none'; sfx.win();
+ const first = !has(n.id); if (first) save.beaten.push(n.id); save.xp += first ? 50 : 10; store(); mode = 'walk'; box.style.display = 'none'; sfx.win();
  say(n.name || n.id, [n.boss ? '"Very well. Here is the key to the gate. Do not go near the Rock, girls never come back from it." The gate to the Bush Track is now open.'
   : n.block ? '"Go on, then. The way is clear."' : '"Well done. Go and find the others."']);
 }
 function ending() {
- mode = 'talk'; save.ended = true; save.xp += 200; store(); sfx.win();
+ mode = 'talk'; if (!save.ended) { save.ended = true; save.xp += 200; } store(); sfx.win();
  say('The Summit', ['You reach the top of the Rock. The air is still. Somewhere below, a watch has stopped.',
   'A voice, or the wind: ‘Everything begins and ends at exactly the right time and place.’',
   'There is no sign of the girls. You came to prove you knew the story. The Rock does not care.',
@@ -351,6 +359,9 @@ function choose(who, prompt, labels, cb) {
 }
 function lottery() {
  if (!has('Summers Square')) return say('Mr Summers', ['"Not yet. Everyone must be quiet and in their place first." (Speak to Mr Summers and answer his questions.)']);
+ choose('Content note', 'The next scene follows the story’s ending, in which a villager is stoned to death. It is not graphic, but you may skip it.', ['Continue', 'Not now'], i => i == 0 ? draw1() : 0);
+}
+function draw1() {
  say('Mr Summers', ['"Mr Hutchinson, you draw for your family. Take your time, son."'], () =>
   choose('The Black Box', 'Folded slips of paper. Which do you take?', ['The slip on top', 'A slip from the middle', 'A slip from the bottom'], () =>
    say('The Black Box', ['You unfold it slowly. A black spot, made with a pencil from the coal company office.',
@@ -380,6 +391,7 @@ function menu() {
  mode = 'menu';
  show('<b>APPLEYARD QUEST</b><p>Choose a stage. Progress, items and your journal carry across both.</p>' +
   '<button data-s="1">Stage 1: Appleyard College (Picnic at Hanging Rock)</button><button data-s="2">Stage 2: The Lottery (Shirley Jackson)</button>' +
+  '<p style="font-size:12px;margin-top:6px">Stage 2 includes the violent ending of “The Lottery”, without graphic detail.</p>' +
   '<button id="ct">Continue: ' + M().name + '</button>');
  box.querySelectorAll('button[data-s]').forEach(b => b.onclick = () => { const [id, x, y] = STAGES[b.dataset.s].start; box.style.display = 'none'; mode = 'walk'; go(id, x, y); });
  document.getElementById('ct').onclick = () => { box.style.display = 'none'; mode = 'walk'; };
@@ -404,6 +416,12 @@ function journal() {
 // ---- controls ----
 const syncBar = () => { document.getElementById('bm').textContent = 'Sound: ' + (save.mute ? 'off' : 'on'); document.getElementById('bd').textContent = 'Mode: ' + save.diff[0].toUpperCase() + save.diff.slice(1); };
 document.getElementById('bj').onclick = journal;
+document.getElementById('bn').onclick = () => {
+ if (mode != 'walk') return; mode = 'talk';
+ show('<b>New game</b><p>This erases your progress, items and journal on this device.</p><button id="y">Yes, erase everything</button><button id="n">Cancel</button>');
+ document.getElementById('y').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+ document.getElementById('n').onclick = () => { box.style.display = 'none'; mode = 'walk'; };
+};
 document.getElementById('bs').onclick = () => { if (mode == 'walk') menu(); };
 menu();
 document.getElementById('bm').onclick = () => { save.mute = !save.mute; store(); syncBar(); };
@@ -412,7 +430,7 @@ syncBar();
 addEventListener('pointerdown', audioStart);
 addEventListener('keydown', e => {
  audioStart();
- if (e.target.tagName == 'INPUT') return;
+ if (e.target.tagName == 'INPUT' || e.target.tagName == 'TEXTAREA') return;
  if (e.key == 'j' || e.key == 'J' || (e.key == 'Escape' && mode == 'journal')) return journal();
  if (mode == 'walk' && e.key.length == 1) { typed = (typed + e.key.toLowerCase()).slice(-8); if (typed == 'xyzzyxyz') { cheat = !cheat; typed = ''; } }
  const m = {ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right'}[e.key];
