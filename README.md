@@ -34,3 +34,5 @@ Stage 2 has a hub, The Story Row, reached from the east side of the square. Each
 ## Side quests and the shop
 
 Notice boards (Stage 1 grounds, Stage 2 square and Story Row) list side quests defined in `quests.js`: counting goals, fetch quests that NPCs hand out, and challenge quests such as a flawless duel. Rewards are XP and items. Shops (The Librarian, The Stationer) sell consumables (heart potion, stamina tonic, shield charm, sharp pencil, revive charm, hint, skip) and permanent upgrades (satchel +SP, blazer +HP, nib +Power damage). All progress is stored in the browser.
+
+**Releasing:** when you change a script, bump the `?v=` number on the script tags in `index.html` so browsers fetch the new file instead of a cached one.
